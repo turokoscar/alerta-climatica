@@ -58,6 +58,9 @@ export class ConsultaPage {
   protected readonly errorCoordenadas = signal('');
   protected readonly cargando = signal(false);
 
+  /** En celular, el mapa del resultado abierto a pantalla completa. */
+  protected readonly mapaGrande = signal(false);
+
   protected readonly dibujando = computed(() => this.modo() === 'zona' && this.pantalla() === 'elegir');
   protected readonly instruccion = computed(() => {
     const faltan = 3 - this.vertices().length;
@@ -84,7 +87,7 @@ export class ConsultaPage {
 
   constructor() {
     // El botón "atrás" del celular vuelve al inicio en vez de salir de la página.
-    const alVolver = () => this.mostrarInicio();
+    const alVolver = () => (this.mapaGrande() ? this.mapaGrande.set(false) : this.mostrarInicio());
     window.addEventListener('popstate', alVolver);
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('popstate', alVolver);
@@ -96,6 +99,11 @@ export class ConsultaPage {
     this.limpiar();
     this.modo.set(modo);
     this.irA('elegir');
+  }
+
+  protected abrirMapa(): void {
+    history.pushState(null, '');
+    this.mapaGrande.set(true);
   }
 
   protected volver(): void {
@@ -117,6 +125,7 @@ export class ConsultaPage {
   }
 
   protected tocarMapa(c: Coordenada): void {
+    if (this.mapaGrande()) return; // Solo se mira; para elegir otro lugar está "Cambiar".
     if (this.dibujando()) this.agregarVertice(c);
     // Con el resultado de una zona a la vista, un toque suelto no debe borrarla.
     else if (this.modo() !== 'zona' || this.pantalla() === 'inicio') this.consultarPunto(c);

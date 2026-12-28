@@ -12,7 +12,12 @@ class MapaFalso {
   readonly punto = input<Punto | null>(null);
   readonly vertices = input<readonly Coordenada[]>([]);
   readonly dibujando = input(false);
+  readonly eligiendo = input(false);
+  readonly compacto = input(false);
+  readonly grande = input(false);
   readonly marcado = output<Coordenada>();
+  readonly ampliar = output<void>();
+  readonly cerrar = output<void>();
 }
 
 const RESPUESTA = { consultadoEn: '', advertencia: 'Referencial', lugar: null, resultados: [] };
@@ -204,6 +209,23 @@ describe('ConsultaPage', () => {
     avisos().flush({ ...RESPUESTA, lugar: { ...lugar, provincia: 'Cajamarca', otros: true } });
     await f.whenStable();
     expect(titulo()).toBe('Contumazá y otrosCajamarca');
+  });
+
+  it('abre el mapa grande y al volver conserva el resultado', async () => {
+    await tocar([-12, -77]);
+    avisos().flush(RESPUESTA);
+    mapa.ampliar.emit();
+    await f.whenStable();
+    expect(mapa.grande()).toBe(true);
+    await tocar([-11, -76]); // Solo se mira: no consulta otro lugar.
+    http.expectNone(pedido('aviso'));
+
+    const listo = new Promise((ok) => window.addEventListener('popstate', ok, { once: true }));
+    mapa.cerrar.emit();
+    await listo;
+    await f.whenStable();
+    expect(mapa.grande()).toBe(false);
+    expect(texto()).toContain('Referencial');
   });
 
   it('ignora un GPS que llega tarde', async () => {

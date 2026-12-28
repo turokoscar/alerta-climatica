@@ -1,5 +1,5 @@
 <div class="flex min-h-dvh flex-col md:h-dvh md:flex-row">
-  <main #panel class="relative md:w-[27rem] md:shrink-0 md:overflow-y-auto">
+  <main #panel [attr.inert]="mapaGrande() ? '' : null" class="relative md:w-[27rem] md:shrink-0 md:overflow-y-auto">
     @switch (pantalla()) {
       @case ('inicio') {
         <header class="bg-[#1c9bc4] text-[#06222b]">
@@ -118,7 +118,7 @@
             </section>
           }
           @if (respuesta(); as r) {
-            <app-resultado [respuesta]="r" [terreno]="terreno()" [geometria]="geometria()" (reintentar)="reintentar()" (reintentarTerreno)="consultarTerreno()" />
+            <app-resultado [respuesta]="r" [terreno]="terreno()" [geometria]="geometria()" (verMapa)="abrirMapa()" (reintentar)="reintentar()" (reintentarTerreno)="consultarTerreno()" />
           }
 
           <p class="mt-4 text-sm text-suave">Ante una emergencia, sigue las indicaciones de INDECI y de tu municipalidad. Alerta Climática es un proyecto universitario, no oficial.</p>
@@ -130,11 +130,16 @@
   <!-- En celular, el mapa del resultado solo muestra el lugar: no atrapa el desplazamiento ni cambia la consulta. -->
   <app-mapa
     class="md:h-full md:flex-1"
-    [class]="{ inicio: 'max-md:hidden', elegir: 'min-h-[45dvh] flex-1', resultado: 'max-md:pointer-events-none max-md:h-64' }[pantalla()]"
+    [class]="mapaGrande() ? 'fixed! inset-0 z-50' : { inicio: 'max-md:hidden', elegir: 'min-h-[45dvh] flex-1', resultado: 'fijo max-md:pointer-events-none max-md:h-64' }[pantalla()]"
     [punto]="punto()"
     [vertices]="vertices()"
     [dibujando]="dibujando()"
+    [eligiendo]="pantalla() === 'elegir'"
+    [compacto]="pantalla() === 'resultado' && !mapaGrande()"
+    [grande]="mapaGrande()"
     (marcado)="tocarMapa($event)"
+    (ampliar)="abrirMapa()"
+    (cerrar)="volver()"
   />
 </div>
 

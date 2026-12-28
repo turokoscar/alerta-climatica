@@ -1,6 +1,8 @@
-import { Component, ElementRef, OnDestroy, afterNextRender, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, effect, input, output, signal, untracked, viewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { Coordenada, Punto } from '../core/consulta.models';
+import { CAPAS, FONDOS, IdFondo } from './capas';
+import { Icono } from './iconos';
 
 const PERU: L.LatLngBoundsLiteral = [
   [-18.4, -81.4],
@@ -20,7 +22,8 @@ const PIN = L.divIcon({
 
 @Component({
   selector: 'app-mapa',
-  template: `<div #contenedor class="absolute inset-0" role="application" aria-label="Mapa del Perú. Toca para marcar un punto."></div>`,
+  imports: [Icono],
+  templateUrl: './mapa.html',
   host: { class: 'relative isolate block' },
 })
 export class Mapa implements OnDestroy {
@@ -28,7 +31,29 @@ export class Mapa implements OnDestroy {
   readonly vertices = input<readonly Coordenada[]>([]);
   /** Mientras se dibuja, dos toques seguidos no deben acercar el mapa. */
   readonly dibujando = input(false);
+  /** La persona está eligiendo un lugar: tocar un lugar crítico también lo marca. */
+  readonly eligiendo = input(false);
+  /** Mapa pequeño y fijo del resultado; solo cuenta en celular. */
+  readonly compacto = input(false);
+  readonly grande = input(false);
   readonly marcado = output<Coordenada>();
+  readonly ampliar = output<void>();
+  readonly cerrar = output<void>();
+
+  protected readonly fondos = FONDOS;
+  protected readonly grupos = (['Hoy', 'Cómo es el terreno'] as const).map((nombre) => ({
+    nombre,
+    capas: CAPAS.filter((c) => c.grupo === nombre),
+  }));
+  protected readonly abierto = signal(false);
+  protected readonly fondo = signal<IdFondo>('calles');
+  protected readonly activas = signal<ReadonlySet<string>>(new Set());
+  protected readonly fallidas = signal<ReadonlySet<string>>(new Set());
+  protected readonly zoom = signal(0);
+
+  private readonly botonCerrar = viewChild<ElementRef<HTMLElement>>('cerrarMapa');
+  private readonly pintadas = new Map<string, L.Layer>();
+  private capaFondo?: L.Layer;
 
   private readonly contenedor = viewChild.required<ElementRef<HTMLElement>>('contenedor');
   private readonly dibujo = L.layerGroup();
@@ -38,11 +63,14 @@ export class Mapa implements OnDestroy {
   constructor() {
     afterNextRender(() => {
       this.mapa = L.map(this.contenedor().nativeElement, { minZoom: 4 }).fitBounds(PERU);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap',
-      }).addTo(this.mapa);
+      this.mapa.on('zoomend', () => this.zoom.set(this.mapa!.getZoom()));
+      this.zoom.set(this.mapa.getZoom());
+      this.pintarFondo(this.fondo());
+      this.pintarCapas(this.activas());
       this.dibujo.addTo(this.mapa);
+      this.mapa.on('popupopen', (e) => {
+        if (this.eligiendo()) e.popup.close();
+      });
       this.mapa.on('click', (e) => {
         const zoom = this.mapa!.getZoom();
         if (zoom < ZOOM_PARA_MARCAR) {
@@ -59,11 +87,58 @@ export class Mapa implements OnDestroy {
     });
     effect(() => this.dibujar(this.punto(), this.vertices()));
     effect(() => this.ajustarZoom(this.dibujando()));
+    effect(() => this.pintarFondo(this.fondo()));
+    effect(() => this.pintarCapas(this.activas()));
+    // Al cerrar el mapa grande, el foco vuelve a donde estaba.
+    let origen: HTMLElement | null = null;
+    effect(() => {
+      if (this.grande()) {
+        origen = document.activeElement as HTMLElement;
+        setTimeout(() => this.botonCerrar()?.nativeElement.focus());
+      } else if (origen) {
+        const destino = origen;
+        origen = null;
+        setTimeout(() => destino.focus());
+      }
+    });
   }
 
   ngOnDestroy(): void {
     this.observador?.disconnect();
     this.mapa?.remove();
+  }
+
+  protected alternar(id: string): void {
+    this.marcarFalla(id, false);
+    this.activas.update((a) => {
+      const nuevas = new Set(a);
+      if (!nuevas.delete(id)) nuevas.add(id);
+      return nuevas;
+    });
+  }
+
+  private marcarFalla(id: string, falla: boolean): void {
+    if (untracked(this.fallidas).has(id) === falla) return;
+    this.fallidas.update((f) => (falla ? new Set([...f, id]) : new Set([...f].filter((x) => x !== id))));
+  }
+
+  private pintarFondo(id: IdFondo): void {
+    if (!this.mapa) return;
+    this.capaFondo?.remove();
+    this.capaFondo = FONDOS.find((f) => f.id === id)!.crear().addTo(this.mapa);
+  }
+
+  private pintarCapas(activas: ReadonlySet<string>): void {
+    if (!this.mapa) return;
+    for (const c of CAPAS) {
+      const pintada = this.pintadas.get(c.id);
+      if (activas.has(c.id) && !pintada) {
+        this.pintadas.set(c.id, c.crear(() => this.marcarFalla(c.id, true)).addTo(this.mapa));
+      } else if (!activas.has(c.id) && pintada) {
+        pintada.remove();
+        this.pintadas.delete(c.id);
+      }
+    }
   }
 
   /** El mapa cambia de tamaño, o aparece, según la pantalla. */

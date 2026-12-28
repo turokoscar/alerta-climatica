@@ -1,0 +1,68 @@
+<div #contenedor class="absolute inset-0" role="application" aria-label="Mapa del Perú. Toca para marcar un punto."></div>
+
+@if (compacto()) {
+  <!-- En celular el mapa del resultado es fijo; este botón lo abre a pantalla completa. -->
+  <button type="button" class="boton pointer-events-auto absolute inset-x-4 bottom-8 z-[1000] shadow-lg md:hidden" (click)="ampliar.emit()">
+    <app-icono tipo="capas" /> Ver mapa grande y capas
+  </button>
+}
+
+<div class="absolute top-3 right-3 z-[1000] flex max-h-[calc(100%-1.5rem)] flex-col items-end gap-2" [class.max-md:hidden]="compacto()">
+  <div class="flex gap-2">
+    <button
+      type="button"
+      class="flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl border-2 border-marca bg-white px-4 font-bold text-marca shadow-md"
+      aria-controls="panel-capas"
+      [attr.aria-expanded]="abierto()"
+      (click)="abierto.set(!abierto())"
+    >
+      <app-icono tipo="capas" /> {{ abierto() ? 'Ocultar capas' : 'Capas' }}
+    </button>
+    @if (grande()) {
+      <button #cerrarMapa type="button" class="boton min-h-12 px-4 shadow-md" (click)="cerrar.emit()">Cerrar</button>
+    }
+  </div>
+
+  @if (abierto()) {
+    <section id="panel-capas" aria-label="Capas del mapa" class="w-72 max-w-full overflow-y-auto rounded-2xl bg-white p-4 shadow-lg">
+      @for (g of grupos; track g.nombre) {
+        <fieldset class="mb-3">
+          <legend class="font-bold">{{ g.nombre }}</legend>
+          @for (c of g.capas; track c.id) {
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 leading-tight">
+              <input type="checkbox" class="h-6 w-6 shrink-0 accent-marca" [checked]="activas().has(c.id)" (change)="alternar(c.id)" />
+              {{ c.nombre }}
+            </label>
+            @if (activas().has(c.id)) {
+              <div class="mb-2 ml-9 text-sm">
+                <ul class="space-y-1">
+                  @for (n of c.leyenda; track n.texto) {
+                    <li class="flex items-center gap-2">
+                      <span class="h-4 w-6 shrink-0 rounded border border-tinta/40" [style.background-color]="n.color"></span>{{ n.texto }}
+                    </li>
+                  }
+                </ul>
+                <p role="status">
+                  @if (zoom() < c.zoomMinimo) {
+                    <strong class="mt-1 block">Acerca el mapa para ver esta capa.</strong>
+                  } @else if (fallidas().has(c.id)) {
+                    <strong class="mt-1 block">No se pudo cargar completa. No significa que no haya peligro.</strong>
+                  }
+                </p>
+              </div>
+            }
+          }
+        </fieldset>
+      }
+      <fieldset>
+        <legend class="font-bold">Fondo del mapa</legend>
+        @for (f of fondos; track f.id) {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="radio" name="fondo" class="h-6 w-6 accent-marca" [checked]="fondo() === f.id" (change)="fondo.set(f.id)" /> {{ f.nombre }}
+          </label>
+        }
+      </fieldset>
+      <p class="mt-2 text-sm leading-snug text-suave">Un lugar sin color también puede tener peligro. El terreno es un mapa general, no evalúa una casa.</p>
+    </section>
+  }
+</div>

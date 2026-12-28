@@ -41,6 +41,12 @@
     font-weight: 700;
     cursor: pointer;
   }
+  /* El mapa fijo del celular no se mueve: sus botones de zoom no harían nada. */
+  @media (width < 48rem) {
+    .fijo .leaflet-control-zoom {
+      display: none;
+    }
+  }
   .boton-borde {
     display: flex;
     min-height: 3.25rem;

@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using AlertaFen.Application.Abstracciones;
 using AlertaFen.Application.Avisos;
 using AlertaFen.Application.Clima;
+using AlertaFen.Application.Mapa;
 using AlertaFen.Domain.Capas;
 using AlertaFen.Infrastructure.Fuentes.Ingemmet;
 using AlertaFen.Infrastructure.Fuentes.OpenMeteo;
@@ -24,6 +25,7 @@ public static class DependencyInjection
     {
         services.AddDbContextFactory<AlertaFenDbContext>(o =>
             o.UseNpgsql(config.GetConnectionString("AlertaFen"), n => n.UseNetTopologySuite()));
+        services.AddScoped<IMapaAvisos, MapaAvisos>();
         services.AddScoped<ITerritorioRepositorio, TerritorioRepositorio>();
         services.AddScoped<CargadorLimiteNacional>();
         services.AddScoped<CargadorDistritos>();
@@ -99,6 +101,14 @@ public static class DependencyInjection
         // Un cliente por servidor: si uno cae, el corte de circuito no afecta al otro.
         AgregarCliente(FuenteIngemmet.Cliente, o.UrlBase);
         AgregarCliente(FuenteZonasCriticas.Cliente, o.UrlZonasCriticas);
+
+        // Cliente aparte: pintar el mapa nunca debe frenar ni cortar una consulta.
+        services.AddSingleton<IMapaTerreno>(sp => new MapaIngemmet(sp.GetRequiredService<IHttpClientFactory>(), o));
+        services.AddHttpClient(MapaIngemmet.Cliente, c => c.Timeout = Timeout.InfiniteTimeSpan)
+            .AddResilienceHandler("mapa", p => p
+                .AddConcurrencyLimiter(permitLimit: 8, queueLimit: 200)
+                .AddRetry(new HttpRetryStrategyOptions { MaxRetryAttempts = 1, Delay = TimeSpan.FromMilliseconds(500) })
+                .AddTimeout(TimeSpan.FromSeconds(12)));
 
         services.AddScoped<IFuenteCapa>(sp => new FuenteZonasCriticas(
             sp.GetRequiredService<IHttpClientFactory>(), sp.GetRequiredService<TimeProvider>(), o));

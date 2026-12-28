@@ -31,6 +31,10 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
 11. **Nombre del lugar desde los límites distritales de SENAMHI,** guardados en PostGIS. No se usa un buscador externo de direcciones.
 12. **Nombre visible: "Alerta Climática"**, como el subdominio `alerta-climatica.oscar-pazos.com`. El proyecto conserva su nombre interno, Alerta FEN.
 13. **Las imágenes de satélite van solo como enlace** a SENAMHI. Muestran nubes, no peligro. Si en la prueba con personas las piden, se usaría GOES-East de la NASA, que informa la hora de cada foto, tras confirmar cómo citarla.
+14. **Capas sobre el mapa, como en el prototipo:** aviso de lluvia, aviso de huaicos, lugares críticos, inundación y derrumbes, con su leyenda. Empiezan apagadas.
+    - Los avisos se pintan desde nuestra base de datos. Las imágenes de INGEMMET pasan por la API, que guarda copia siete días, y aparecen desde el nivel de acercamiento 10: más lejos tardaban hasta 20 segundos.
+    - Si una capa falla, se dice. Un mapa sin color nunca se presenta como falta de peligro.
+    - Fondos: calles (OpenStreetMap), relieve (OpenTopoMap) y satélite (Sentinel-2 de EOX, CC BY-NC-SA, uso no comercial). No se usan los de Esri del prototipo porque sus condiciones para esta aplicación no están claras.
 
 ### Qué aparece arriba
 

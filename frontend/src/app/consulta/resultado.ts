@@ -26,6 +26,7 @@ export class Resultado {
   /** Sin geometría no se muestra el clima. */
   readonly geometria = input<Geometria | null>(null);
   readonly terreno = input.required<Terreno>();
+  readonly verMapa = output<void>();
   readonly reintentar = output<void>();
   readonly reintentarTerreno = output<void>();
 
@@ -122,7 +123,14 @@ export class Resultado {
   }
 
   protected textoTerreno(r: ResultadoCapa): string {
-    if (r.niveles.length) return r.niveles.map((n) => n.etiqueta).join(', ');
+    if (r.niveles.length > 1) {
+      const [menor, mayor] = [Math.min, Math.max].map((extremo) => {
+        const codigo = extremo(...r.niveles.map((n) => n.codigo));
+        return r.niveles.find((n) => n.codigo === codigo)!.etiqueta.toLowerCase();
+      });
+      return `De ${menor} a ${mayor}, según la parte de la zona`;
+    }
+    if (r.niveles.length) return r.niveles[0].etiqueta;
     if (r.motivo === 'sin_cruce') return 'No hay lugares registrados cerca. No significa que no haya peligro.';
     return 'Sin información. No significa que no haya peligro.';
   }

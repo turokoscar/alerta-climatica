@@ -30,10 +30,11 @@ var porMinuto = builder.Configuration.GetValue("LimiteConsultasPorMinuto", 240);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    foreach (var politica in (string[])[Limites.Consultas, Limites.Clima])
+    // Cada vista del mapa pide unas veinte imágenes por capa.
+    foreach (var (politica, limite) in new[] { (Limites.Consultas, porMinuto), (Limites.Clima, porMinuto), (Limites.Mapa, porMinuto * 10) })
         o.AddPolicy(politica, http => RateLimitPartition.GetFixedWindowLimiter(
             http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = porMinuto, Window = TimeSpan.FromMinutes(1) }));
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limite, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();

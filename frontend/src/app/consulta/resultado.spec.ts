@@ -63,6 +63,12 @@ describe('Resultado', () => {
     expect(await texto({}, null)).toContain(aviso);
   });
 
+  it('resume los niveles del terreno de una zona', async () => {
+    const niveles = [{ codigo: 5, etiqueta: 'Muy alta' }, { codigo: 3, etiqueta: 'Media' }, { codigo: 1, etiqueta: 'Muy baja' }];
+    expect(await texto({ tipo: 'terreno', niveles })).toContain('De muy baja a muy alta, según la parte de la zona');
+    expect(await texto({ tipo: 'terreno', niveles: niveles.slice(1, 2) })).toContain('Media');
+  });
+
   it('ofrece los teléfonos de emergencia', async () => {
     const f = TestBed.createComponent(Resultado);
     f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', lugar: null, resultados: [base] });
