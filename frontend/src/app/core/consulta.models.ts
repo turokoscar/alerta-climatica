@@ -1,8 +1,11 @@
 export type EstadoDato = 'ok' | 'desactualizado' | 'sin_dato' | 'no_disponible';
 
-export interface Punto {
+export interface Coordenada {
   lat: number;
   lon: number;
+}
+
+export interface Punto extends Coordenada {
   /** Radio de error del GPS; ausente si el punto se marcó en el mapa. */
   precisionMetros?: number;
 }

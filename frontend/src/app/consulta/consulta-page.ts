@@ -1,10 +1,13 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Observable, Subscription } from 'rxjs';
 import { ConsultaApi, mensajeError } from '../core/consulta-api';
-import { ConsultaRespuesta, Punto } from '../core/consulta.models';
+import { ConsultaRespuesta, Coordenada, Punto } from '../core/consulta.models';
 import { Ubicacion } from '../core/ubicacion';
 import { Mapa } from './mapa';
 import { Resultado } from './resultado';
+
+/** El backend admite 200 puntos y el anillo repite el primero. */
+const MAXIMO_VERTICES = 199;
 
 @Component({
   selector: 'app-consulta-page',
@@ -17,30 +20,92 @@ export class ConsultaPage {
   private enCurso?: Subscription;
   private turno = 0;
 
+  protected readonly modos = [
+    { id: 'punto', texto: 'Marcar un punto' },
+    { id: 'zona', texto: 'Dibujar una zona' },
+  ] as const;
+  protected readonly modo = signal<'punto' | 'zona'>('punto');
   protected readonly punto = signal<Punto | null>(null);
+  protected readonly vertices = signal<readonly Coordenada[]>([]);
+  /** La zona ya se consultó: los toques en el mapa no la modifican. */
+  protected readonly cerrada = signal(false);
   protected readonly respuesta = signal<ConsultaRespuesta | null>(null);
   protected readonly error = signal('');
   protected readonly cargando = signal(false);
+
+  protected readonly dibujando = computed(() => this.modo() === 'zona' && !this.cerrada());
+  protected readonly instruccion = computed(() => {
+    const faltan = 3 - this.vertices().length;
+    if (faltan === 3) return 'Toca el mapa para marcar las esquinas de la zona.';
+    if (faltan > 0) return `Marca ${faltan} ${faltan === 1 ? 'esquina' : 'esquinas'} más.`;
+    return 'Marca más esquinas o consulta la zona.';
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.enCurso?.unsubscribe());
   }
 
+  protected cambiarModo(modo: 'punto' | 'zona'): void {
+    this.limpiar();
+    this.modo.set(modo);
+  }
+
   protected async usarGps(): Promise<void> {
-    const turno = this.reiniciar();
-    this.punto.set(null);
+    this.cambiarModo('punto');
+    this.cargando.set(true);
+    const turno = this.turno;
     try {
       const p = await this.ubicacion.obtener();
-      if (turno === this.turno) this.consultar(p);
+      if (turno === this.turno) this.consultarPunto(p);
     } catch (e) {
       if (turno === this.turno) this.fallar((e as Error).message);
     }
   }
 
-  protected consultar(p: Punto): void {
-    this.reiniciar();
+  protected tocarMapa(c: Coordenada): void {
+    if (this.modo() === 'punto') {
+      this.consultarPunto(c);
+      return;
+    }
+    const ultimo = this.vertices().at(-1);
+    const repetido = ultimo?.lat === c.lat && ultimo.lon === c.lon;
+    if (this.cerrada() || repetido || this.vertices().length >= MAXIMO_VERTICES) return;
+    this.vertices.update((v) => [...v, c]);
+  }
+
+  protected deshacer(): void {
+    this.vertices.update((v) => v.slice(0, -1));
+  }
+
+  protected consultarZona(): void {
+    const vertices = this.vertices();
+    if (vertices.length < 3) return;
+    this.cerrada.set(true);
+    this.enviar(this.api.consultarZona(vertices));
+  }
+
+  /** Reabre la zona para corregirla, por ejemplo si sus líneas se cruzan. */
+  protected corregirZona(): void {
+    this.descartarResultado();
+    this.cerrada.set(false);
+  }
+
+  protected limpiar(): void {
+    this.descartarResultado();
+    this.punto.set(null);
+    this.vertices.set([]);
+    this.cerrada.set(false);
+  }
+
+  private consultarPunto(p: Punto): void {
+    this.limpiar();
     this.punto.set(p);
-    this.enCurso = this.api.consultarPunto(p).subscribe({
+    this.enviar(this.api.consultarPunto(p));
+  }
+
+  private enviar(consulta: Observable<ConsultaRespuesta>): void {
+    this.cargando.set(true);
+    this.enCurso = consulta.subscribe({
       next: (r) => {
         this.respuesta.set(r);
         this.cargando.set(false);
@@ -50,12 +115,12 @@ export class ConsultaPage {
   }
 
   /** Borra el resultado anterior para que nunca se vea junto a otro lugar. */
-  private reiniciar(): number {
+  private descartarResultado(): void {
     this.enCurso?.unsubscribe();
+    this.turno++;
     this.respuesta.set(null);
     this.error.set('');
-    this.cargando.set(true);
-    return ++this.turno;
+    this.cargando.set(false);
   }
 
   private fallar(mensaje: string): void {

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ConsultaRespuesta, Punto } from './consulta.models';
+import { ConsultaRespuesta, Coordenada, Punto } from './consulta.models';
 
 @Injectable({ providedIn: 'root' })
 export class ConsultaApi {
@@ -12,6 +12,15 @@ export class ConsultaApi {
     return this.http.post<ConsultaRespuesta>('/api/v1/consultas', {
       geometria: { type: 'Point', coordinates: [p.lon, p.lat] },
       precisionMetros: p.precisionMetros ?? null,
+    });
+  }
+
+  /** Los vértices van sin repetir el primero; aquí se cierra el anillo. */
+  consultarZona(vertices: readonly Coordenada[]): Observable<ConsultaRespuesta> {
+    const anillo = [...vertices, vertices[0]].map((v) => [v.lon, v.lat]);
+    return this.http.post<ConsultaRespuesta>('/api/v1/consultas', {
+      geometria: { type: 'Polygon', coordinates: [anillo] },
+      precisionMetros: null,
     });
   }
 }

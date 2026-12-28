@@ -36,7 +36,7 @@ Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrar
 ## Frontend
 
 - `src/app/core`: modelos, cliente de la API y GPS.
-- `src/app/consulta`: página, mapa y resultado.
+- `src/app/consulta`: página, mapa (punto o zona dibujada), resultado y lenguaje sencillo.
 
 ## Pruebas
 
