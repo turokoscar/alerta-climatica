@@ -1,0 +1,154 @@
+# ADR: Interfaz y clima
+
+28 dic 2026 · @Oscar Javier Pazos Mogollon
+
+## Estado y contexto
+
+**Estado: aceptado** en su línea visual y en el uso de Open-Meteo, el 28 dic 2026. Los puntos marcados **por confirmar** siguen abiertos.
+
+La aplicación ya responde con datos reales, pero la interfaz es fría y no transmite la gravedad: un aviso rojo ocupa lo mismo que "No se pudo consultar". Este ADR define la nueva interfaz, agrega el clima del día y ordena el trabajo por fases. Amplía la etapa 4 del [ADR de la API](../ADR%20API%20de%20peligros%20e%20informaci%C3%B3n%20hidrometeorol%C3%B3gica/ADR%20API%20de%20peligros%20e%20informaci%C3%B3n%20hidrometeorol%C3%B3gica.md), cuyas reglas de vigencia, estados y privacidad siguen vigentes.
+
+**Condición:** no se despliega hasta terminar las fases marcadas como necesarias.
+
+Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ3yoBXtqE) (privado del titular).
+
+![Pantallas de celular: inicio, aviso rojo, aviso amarillo y sin aviso](images/celular.png)
+![Versión de computadora](images/computadora.png)
+![Colores e iconos](images/colores-e-iconos.png)
+
+## Decisiones
+
+1. **El peligro manda.** El aviso más grave ocupa la parte superior con su color oficial, un título grande y una ilustración. Lo demás baja de jerarquía.
+2. **"Sin aviso" nunca va en verde.** El verde promete una seguridad que los datos no respaldan. Se usa un celeste neutro y el texto "Igual mantente atento".
+3. **El color nunca va solo.** Cada nivel se distingue también por palabra, escala y cantidad de lluvia en el dibujo.
+4. **Un botón principal:** "Ver mi zona ahora". Tocar el mapa, dibujar una zona y escribir coordenadas quedan como segunda opción.
+5. **Todo resultado con aviso dice qué hacer,** solo con recomendaciones contrastadas con INDECI.
+6. **Iconos e ilustraciones propios, en SVG dentro del código.** Sin librerías ni imágenes externas. Las escenas usan un solo componente que recibe el nivel.
+7. **Tipografía Atkinson Hyperlegible Next,** diseñada para lectura con baja visión y servida desde nuestro servidor. Así no se avisa a terceros de cada visita ni se relaja la política de seguridad de la web.
+8. **Clima de Open-Meteo, consultado por nuestra API** y en una petición aparte, para que nunca retrase ni bloquee un aviso.
+9. **El clima va debajo de los avisos** y se rotula como pronóstico. Si ambos difieren, prevalece el aviso de SENAMHI.
+10. **Nombre del lugar desde los límites distritales de SENAMHI,** guardados en PostGIS. No se usa un buscador externo de direcciones.
+
+### Qué aparece arriba
+
+| Situación de lluvia y huaicos | Título | Color |
+| --- | --- | --- |
+| Uno o ambos con nivel | El de mayor nivel. El otro va en la tarjeta siguiente | El del nivel |
+| Ambos con el mismo nivel | "Lluvia y huaicos: fuerte" | El del nivel |
+| Ambos consultados, sin aviso | "Hoy no hay aviso" | Celeste |
+| Sin nivel, y al menos uno no disponible o sin clasificar | "No pudimos comprobar todos los avisos" | Gris, con "Volver a intentar" |
+| Con nivel, pero la copia está desactualizada | El del nivel, con "La fuente no respondió; dato de las HH:MM" | El del nivel |
+
+La cuarta fila evita el peor error posible: decir "no hay aviso" cuando en realidad no se pudo consultar.
+
+## Clima: Open-Meteo
+
+Probado el 28/12/2026 en Contumazá, Chosica y Lima: tres lugares en una petición, 0,8 segundos y sin clave.
+
+| Tema | Definición |
+| --- | --- |
+| Datos | Máxima, mínima, lluvia total y horas siguientes con temperatura, lluvia e icono |
+| Contrato | `POST /api/v1/clima` con la misma geometría que `/consultas`. Las coordenadas no viajan en la URL |
+| Punto usado | El marcado. En una zona, un punto interior; se informa que es aproximado |
+| Privacidad | Coordenadas redondeadas a 0,01° (cerca de 1 km). Open-Meteo guarda registros hasta 90 días |
+| Copia temporal | En memoria, una hora por celda de 0,01° |
+| Si falla | La tarjeta dice "No pudimos traer el clima". Los avisos no se afectan |
+| Condiciones | Gratis para uso no comercial, sin publicidad ni suscripciones: menos de 10 000 consultas al día, 5 000 por hora y 600 por minuto |
+| Atribución | Enlace visible a Open-Meteo.com junto al dato. Licencia CC BY 4.0 |
+
+**Límite conocido:** es un modelo automático. En la sierra, la temperatura cambia mucho en pocos kilómetros, y el servicio no garantiza disponibilidad ni exactitud.
+
+## Fases
+
+Las fases 1, 2 y 0 son el mínimo para desplegar; la 4 también, porque fue pedida para esta versión. El orden permite detenerse al final de cualquiera con la aplicación funcionando.
+
+| Fase | Depende de | Necesaria para desplegar |
+| --- | --- | --- |
+| 0. Contenido verificado | Nada; avanza en paralelo | Sí |
+| 1. Resultado con impacto | Nada | Sí |
+| 2. Inicio y mapa | 1 | Sí |
+| 3. Nombre del lugar | Nada | No |
+| 4. Clima del día | 1 | Sí |
+| 5. Escuchar y compartir | 1 y 3 | No |
+| 6. Prueba con personas | 0, 1, 2 y 4 | Sí |
+
+### Fase 0. Contenido verificado (titular)
+
+- Contrastar las recomendaciones con las guías de INDECI y anotar enlace y fecha de cada una.
+- Confirmar los teléfonos de Bomberos (116) y SAMU (106), y la cobertura del SAMU por región. **Por confirmar:** una búsqueda mostró datos contradictorios entre páginas de gob.pe, que no permiten lectura automática.
+
+**Criterio de salida:** cada consejo y cada teléfono tienen una fuente oficial. Lo que no la tenga no se publica.
+
+### Fase 1. Resultado con impacto
+
+- Colores, tipografía, iconos y componente de escena por nivel.
+- Cabecera según la tabla "Qué aparece arriba", escala de niveles y tarjeta del segundo aviso.
+- "Qué hacer ahora", teléfonos y lugares peligrosos con icono y distancia.
+- Fallas agrupadas en una sola tarjeta con "Volver a intentar".
+
+**Criterio de salida:** pruebas automáticas de las cinco filas de la tabla; contraste mínimo de 4,5:1; la lluvia no se anima si el celular pide menos movimiento.
+
+### Fase 2. Inicio y mapa
+
+- Pantalla de inicio, resultado con su mapa y botón "Cambiar".
+- Punto, zona y coordenadas con los nuevos controles, sin perder el uso por teclado.
+- Estados de espera, GPS negado y lugar fuera del Perú.
+- Versión de computadora con mapa grande.
+
+**Criterio de salida:** funciona a 360 px de ancho y en computadora; siguen pasando las pruebas actuales de punto, zona, coordenadas y teclado.
+
+### Fase 3. Nombre del lugar
+
+- Cargar los distritos de SENAMHI (`g_00_02:00_02_004_03_000_000_0000_00_00`) al preparar la base de datos.
+- Agregar `lugar` a la respuesta de `/consultas`: distrito, provincia y departamento, o nulo.
+- En una zona que toca varios distritos, mostrar el de mayor superficie y "y otros".
+
+Probado el 28/12/2026: 1850 distritos, 12,8 MB comprimidos. Los nombres vienen en mayúsculas y sin tildes. **Por confirmar** si faltan distritos de creación reciente.
+
+**Criterio de salida:** acierta en 20 lugares de control; sin nombre, la pantalla muestra "Lugar marcado".
+
+### Fase 4. Clima del día
+
+- Interfaz `IFuenteClima` en Application, adaptador en Infrastructure y el nuevo punto de acceso.
+- Copia temporal, tiempo máximo de espera y límite de consultas por visitante.
+- Tarjeta de clima, con los códigos del servicio traducidos a palabras e iconos.
+
+**Criterio de salida:** con Open-Meteo apagado, los avisos aparecen igual y en el mismo tiempo; una prueba comprueba que salen coordenadas redondeadas.
+
+### Fase 5. Escuchar y compartir
+
+- **Escuchar:** lectura con la voz en español del propio dispositivo. Si no hay una voz local, el botón no aparece.
+- **Compartir:** menú del celular; en computadora, copiar el texto. El mensaje lleva el nombre del lugar, el nivel, la fuente y "Válido solo para hoy" con la fecha. No incluye coordenadas.
+
+**Criterio de salida:** probado en un Android y un iPhone reales. Requiere HTTPS, así que esta prueba se hace tras desplegar.
+
+### Fase 6. Prueba con personas
+
+De 5 a 8 personas ajenas al proyecto, al menos dos mayores de 60 años, cada una con su celular. Tres tareas: ver el nivel de su zona, decir qué harían y consultar la casa de un familiar.
+
+**Criterio de salida:** al menos 4 de cada 5 personas dicen bien el nivel en 10 segundos, y ninguna interpreta "sin aviso" como "no hay peligro". Si no se cumple, se corrige antes de abrir el piloto.
+
+## Alternativas descartadas
+
+| Alternativa | Motivo |
+| --- | --- |
+| Librería de iconos | No trae "huaico" ni "quebrada" y sumaría peso |
+| Emojis | Cambian según el celular y restan seriedad a una alerta |
+| Consultar Open-Meteo desde el navegador | Entregaría la IP y la ubicación exacta de cada persona a un tercero |
+| Clima dentro de `/consultas` | Una demora del clima retrasaría el aviso |
+| Pronóstico por ciudad de SENAMHI | Cubre ciudades, no cualquier punto. Se reevalúa cuando aprueben la cuenta |
+| Modo oscuro | Duplica la revisión de contraste. Queda para después |
+
+## Riesgos
+
+| Riesgo | Respuesta |
+| --- | --- |
+| El rojo alarma más de lo debido | El nivel es siempre el oficial; se acompaña de acciones concretas |
+| Pronóstico y aviso se contradicen | El aviso va primero y la tarjeta se rotula "Pronóstico" |
+| Un mensaje compartido circula días después | Lleva fecha y "Válido solo para hoy" |
+| Open-Meteo cambia sus condiciones | Está detrás de `IFuenteClima`; se puede sustituir o apagar |
+| La nueva interfaz pesa más en redes lentas | Medir antes y después; máximo propuesto: 80 KB comprimidos adicionales |
+
+## Fechas
+
+Las fases caben en el plan de dos meses: deben cerrar antes del 8 feb 2027, inicio de la etapa de despliegue y piloto. **Si falta tiempo, se recorta en este orden:** fase 5, fase 3 y versión de computadora. No se recortan la fase 0, la tabla "Qué aparece arriba" ni la prueba con personas.

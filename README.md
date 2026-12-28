@@ -2,7 +2,7 @@
 
 Aplicación web para que cualquier poblador del Perú consulte si hay avisos de lluvia o huaicos en su zona y qué tan peligroso es el terreno. **Proyecto universitario, no oficial.**
 
-Las decisiones y el plan están en el ADR (`ADR API de peligros e información hidrometeorológica/`).
+Las decisiones y el plan están en dos ADR: el de la API (`ADR API de peligros e información hidrometeorológica/`) y el de interfaz y clima (`ADR Interfaz y clima/`).
 
 ## Requisitos
 

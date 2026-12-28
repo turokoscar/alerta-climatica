@@ -16,6 +16,8 @@ Punto de partida: dos prototipos HTML, uno con consultas reales a INGEMMET y otr
 
 **Fuera de alcance:** emitir alertas propias, sustituir los avisos oficiales o consultar lugares de otros países.
 
+**Interfaz y clima:** la etapa 4 se detalla en el [ADR de interfaz y clima](../ADR%20Interfaz%20y%20clima/ADR%20Interfaz%20y%20clima.md).
+
 ## Qué aportan los prototipos
 
 El prototipo A demuestra la consulta real; el B define la experiencia ciudadana. El producto toma la lógica de A y la interfaz de B. El análisis se hizo leyendo el código.
