@@ -29,6 +29,8 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
 9. **El clima va debajo de los avisos** y se rotula como pronóstico. Si ambos difieren, prevalece el aviso de SENAMHI.
 10. **Avisos y terreno, en dos consultas a la vez** (`tipo`: `aviso` o `terreno`). Los avisos salen de nuestra base de datos y no esperan a INGEMMET. Medido el 28/12/2026 con INGEMMET sin responder: el aviso aparece en 1 segundo y el terreno se da por caído a los 18.
 11. **Nombre del lugar desde los límites distritales de SENAMHI,** guardados en PostGIS. No se usa un buscador externo de direcciones.
+12. **Nombre visible: "Alerta Climática"**, como el subdominio `alerta-climatica.oscar-pazos.com`. El proyecto conserva su nombre interno, Alerta FEN.
+13. **Las imágenes de satélite van solo como enlace** a SENAMHI. Muestran nubes, no peligro. Si en la prueba con personas las piden, se usaría GOES-East de la NASA, que informa la hora de cada foto, tras confirmar cómo citarla.
 
 ### Qué aparece arriba
 

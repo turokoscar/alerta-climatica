@@ -71,6 +71,8 @@ export class Consejos {
 
   protected readonly paginas = [
     { nombre: 'SENAMHI: avisos del tiempo', url: 'https://www.gob.pe/senamhi' },
+    { nombre: 'SENAMHI: nubes vistas desde el satélite', url: 'https://observatorio.senamhi.gob.pe/investigadores/tiempo/satelite' },
+    { nombre: 'SENAMHI: mapa GEOSENAMHI', url: 'https://observatorio.senamhi.gob.pe/herramientas/geosenamhi' },
     { nombre: 'INDECI: Defensa Civil', url: 'https://www.gob.pe/indeci' },
     { nombre: 'CENEPRED: prevención de desastres', url: 'https://www.gob.pe/cenepred' },
     { nombre: 'Ministerio de Defensa', url: 'https://www.gob.pe/mindef' },
