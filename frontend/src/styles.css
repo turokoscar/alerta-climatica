@@ -12,6 +12,10 @@
   body {
     color: var(--color-tinta);
   }
+  /* Los títulos reciben el foco por código al cambiar de pantalla; no son controles. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
   :focus-visible {
     outline: 4px solid #1c7fa6;
     outline-offset: 2px;
@@ -24,6 +28,18 @@
     flex-shrink: 0;
     place-items: center;
     border-radius: 1rem;
+  }
+  .boton {
+    display: flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border-radius: 1rem;
+    background: var(--color-marca);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
   }
   .boton-borde {
     display: flex;

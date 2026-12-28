@@ -1,18 +1,25 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { ConsultaApi, mensajeError } from '../core/consulta-api';
 import { ConsultaRespuesta, Coordenada, Punto } from '../core/consulta.models';
 import { leerCoordenadas } from '../core/coordenadas';
 import { Ubicacion } from '../core/ubicacion';
+import { Escena } from './escena';
+import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { Mapa } from './mapa';
 import { Resultado } from './resultado';
 
 /** El backend admite 200 puntos y el anillo repite el primero. */
 const MAXIMO_VERTICES = 199;
 
+type Pantalla = 'inicio' | 'elegir' | 'resultado';
+type Modo = 'punto' | 'zona' | 'coordenadas';
+
 @Component({
   selector: 'app-consulta-page',
-  imports: [Mapa, Resultado],
+  imports: [Escena, Icono, Mapa, NgTemplateOutlet, Peligro, Resultado],
   templateUrl: './consulta-page.html',
 })
 export class ConsultaPage {
@@ -24,39 +31,69 @@ export class ConsultaPage {
   private turno = 0;
   private ultima?: Observable<ConsultaRespuesta>;
 
-  protected readonly modos = [
-    { id: 'punto', texto: 'Marcar un punto' },
-    { id: 'zona', texto: 'Dibujar una zona' },
-  ] as const;
-  protected readonly modo = signal<'punto' | 'zona'>('punto');
+  protected readonly opciones: readonly { modo: Modo; icono: TipoIcono; texto: string }[] = [
+    { modo: 'punto', icono: 'pin', texto: 'Tocar el mapa' },
+    { modo: 'zona', icono: 'zona', texto: 'Dibujar una zona' },
+    { modo: 'coordenadas', icono: 'coord', texto: 'Escribir coordenadas' },
+  ];
+  protected readonly peligros: readonly { icono: TipoPeligro; texto: string }[] = [
+    { icono: 'lluvia', texto: 'Lluvia' },
+    { icono: 'huaico', texto: 'Huaico' },
+    { icono: 'derrumbe', texto: 'Derrumbe' },
+    { icono: 'rio', texto: 'Desborde' },
+  ];
+
+  protected readonly pantalla = signal<Pantalla>('inicio');
+  protected readonly modo = signal<Modo>('punto');
   protected readonly punto = signal<Punto | null>(null);
   protected readonly vertices = signal<readonly Coordenada[]>([]);
-  /** La zona ya se consultó: los toques en el mapa no la modifican. */
-  protected readonly cerrada = signal(false);
   protected readonly respuesta = signal<ConsultaRespuesta | null>(null);
   protected readonly error = signal('');
+  /** Falso si repetir la misma consulta daría el mismo error. */
+  protected readonly reintentable = signal(true);
   protected readonly errorCoordenadas = signal('');
   protected readonly cargando = signal(false);
 
-  protected readonly dibujando = computed(() => this.modo() === 'zona' && !this.cerrada());
+  protected readonly dibujando = computed(() => this.modo() === 'zona' && this.pantalla() === 'elegir');
   protected readonly instruccion = computed(() => {
     const faltan = 3 - this.vertices().length;
-    if (faltan === 3) return 'Toca el mapa para marcar las esquinas de la zona.';
+    if (faltan === 3) return 'Toca el mapa para acercarte y luego marca las esquinas.';
     if (faltan > 0) return `Marca ${faltan} ${faltan === 1 ? 'esquina' : 'esquinas'} más.`;
     return 'Marca más esquinas o consulta la zona.';
   });
+  protected readonly lugar = computed(() => {
+    if (this.modo() === 'zona') return { nombre: 'Zona dibujada', detalle: '' };
+    const p = this.punto();
+    // Sin punto todavía: se está esperando al GPS.
+    if (!p || p.precisionMetros)
+      return { nombre: 'Tu ubicación', detalle: p ? `Con un margen de ${Math.round(p.precisionMetros!)} m` : '' };
+    return { nombre: 'Lugar marcado', detalle: '' };
+  });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.enCurso?.unsubscribe());
+    // El botón "atrás" del celular vuelve al inicio en vez de salir de la página.
+    const alVolver = () => this.mostrarInicio();
+    window.addEventListener('popstate', alVolver);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('popstate', alVolver);
+      this.enCurso?.unsubscribe();
+    });
   }
 
-  protected cambiarModo(modo: 'punto' | 'zona'): void {
+  protected elegir(modo: Modo): void {
     this.limpiar();
     this.modo.set(modo);
+    this.irA('elegir');
+  }
+
+  protected volver(): void {
+    history.back();
   }
 
   protected async usarGps(): Promise<void> {
-    this.cambiarModo('punto');
+    this.limpiar();
+    this.modo.set('punto');
+    this.irA('resultado');
     this.cargando.set(true);
     const turno = this.turno;
     try {
@@ -68,14 +105,9 @@ export class ConsultaPage {
   }
 
   protected tocarMapa(c: Coordenada): void {
-    if (this.modo() === 'punto') {
-      this.consultarPunto(c);
-      return;
-    }
-    const ultimo = this.vertices().at(-1);
-    const repetido = ultimo?.lat === c.lat && ultimo.lon === c.lon;
-    if (this.cerrada() || repetido || this.vertices().length >= MAXIMO_VERTICES) return;
-    this.vertices.update((v) => [...v, c]);
+    if (this.dibujando()) this.agregarVertice(c);
+    // Con el resultado de una zona a la vista, un toque suelto no debe borrarla.
+    else if (this.modo() !== 'zona' || this.pantalla() === 'inicio') this.consultarPunto(c);
   }
 
   /** Alternativa al mapa para quien usa teclado o lector de pantalla. */
@@ -90,65 +122,57 @@ export class ConsultaPage {
       return;
     }
     this.errorCoordenadas.set('');
-    if (this.modo() === 'punto') {
-      this.consultarPunto({ ...c, acercar: true });
-    } else {
-      this.tocarMapa(c);
+    if (this.dibujando()) {
+      this.agregarVertice(c);
       campo.value = '';
       campo.focus();
+    } else {
+      this.consultarPunto({ ...c, acercar: true });
     }
   }
 
   protected deshacer(): void {
     this.vertices.update((v) => v.slice(0, -1));
-    if (!this.vertices().length) this.enfocar('#instruccion');
+    if (!this.vertices().length) this.enfocarTitulo();
+  }
+
+  protected borrarZona(): void {
+    this.vertices.set([]);
+    this.enfocarTitulo();
   }
 
   protected consultarZona(): void {
     const vertices = this.vertices();
     if (vertices.length < 3) return;
-    this.cerrada.set(true);
+    this.irA('resultado');
     this.enviar(this.api.consultarZona(vertices));
-    this.enfocar('#resultado');
   }
 
   /** Reabre la zona para corregirla, por ejemplo si sus líneas se cruzan. */
   protected corregirZona(): void {
     this.descartarResultado();
-    this.cerrada.set(false);
-    this.enfocar('#instruccion');
-  }
-
-  protected borrarZona(): void {
-    this.limpiar();
-    this.enfocar('#instruccion');
+    this.irA('elegir');
   }
 
   protected reintentar(): void {
     const consulta = this.ultima;
     this.descartarResultado();
     if (consulta) this.enviar(consulta);
-    this.enfocar('#resultado');
+    else void this.usarGps();
+    this.enfocarTitulo();
   }
 
-  private limpiar(): void {
-    this.descartarResultado();
-    this.punto.set(null);
-    this.vertices.set([]);
-    this.cerrada.set(false);
-  }
-
-  /** El botón pulsado desaparece: sin esto, quien usa teclado volvería al inicio de la página. */
-  private enfocar(selector: string): void {
-    afterNextRender(
-      () => this.panel().nativeElement.querySelector<HTMLElement>(selector)?.focus(),
-      { injector: this.injector },
-    );
+  private agregarVertice(c: Coordenada): void {
+    const ultimo = this.vertices().at(-1);
+    const repetido = ultimo?.lat === c.lat && ultimo.lon === c.lon;
+    if (!repetido && this.vertices().length < MAXIMO_VERTICES) this.vertices.update((v) => [...v, c]);
   }
 
   private consultarPunto(p: Punto): void {
     this.limpiar();
+    this.modo.set('punto');
     this.punto.set(p);
+    this.irA('resultado');
     this.enviar(this.api.consultarPunto(p));
   }
 
@@ -160,8 +184,38 @@ export class ConsultaPage {
         this.respuesta.set(r);
         this.cargando.set(false);
       },
-      error: (e) => this.fallar(mensajeError(e)),
+      error: (e: HttpErrorResponse) => {
+        this.reintentable.set(e.status !== 400 && e.status !== 422);
+        this.fallar(mensajeError(e));
+      },
     });
+  }
+
+  private irA(pantalla: Exclude<Pantalla, 'inicio'>): void {
+    if (this.pantalla() === 'inicio') history.pushState(null, '');
+    this.pantalla.set(pantalla);
+    this.enfocarTitulo();
+  }
+
+  private mostrarInicio(): void {
+    this.limpiar();
+    this.modo.set('punto');
+    this.pantalla.set('inicio');
+    this.enfocarTitulo();
+  }
+
+  /** Al cambiar de pantalla, el foco va a su título: anuncia el cambio y sube la vista. */
+  private enfocarTitulo(): void {
+    afterNextRender(() => this.panel().nativeElement.querySelector<HTMLElement>('h1')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  private limpiar(): void {
+    this.descartarResultado();
+    this.ultima = undefined;
+    this.punto.set(null);
+    this.vertices.set([]);
   }
 
   /** Borra el resultado anterior para que nunca se vea junto a otro lugar. */
@@ -170,6 +224,7 @@ export class ConsultaPage {
     this.turno++;
     this.respuesta.set(null);
     this.error.set('');
+    this.reintentable.set(true);
     this.errorCoordenadas.set('');
     this.cargando.set(false);
   }

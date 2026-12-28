@@ -73,7 +73,7 @@ public sealed class ConsultaServicio(
         if (g.Coordinates.Any(c => !(Math.Abs(c.X) <= 180 && Math.Abs(c.Y) <= 90)))
             throw new SolicitudInvalidaException("coordenadas_invalidas", "Las coordenadas no son válidas.");
         if (!g.IsValid)
-            throw new SolicitudInvalidaException("poligono_invalido", "Las líneas del polígono se cruzan.");
+            throw new SolicitudInvalidaException("poligono_invalido", "Las líneas de la zona se cruzan.");
         if (peticion.PrecisionMetros is { } p && !(p >= 0 && p <= _opciones.MaximaPrecisionMetros))
             throw new SolicitudInvalidaException("precision_invalida",
                 "La ubicación es muy imprecisa. Marca el punto en el mapa.");

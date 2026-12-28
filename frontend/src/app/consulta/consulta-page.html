@@ -1,101 +1,157 @@
-<div class="flex min-h-dvh flex-col md:h-dvh md:flex-row-reverse">
+<div class="flex min-h-dvh flex-col md:h-dvh md:flex-row">
+  <main #panel class="md:w-[27rem] md:shrink-0 md:overflow-y-auto">
+    @switch (pantalla()) {
+      @case ('inicio') {
+        <header class="bg-[#1c9bc4] text-[#06222b]">
+          <div class="px-5 pt-5">
+            <p class="flex items-center gap-2.5">
+              <app-peligro class="h-9 w-9 [--apoyo:#ffd21f]" tipo="lluvia" />
+              <span><strong class="block text-xl leading-tight font-extrabold">Alerta FEN</strong><span class="text-sm">Proyecto universitario, no oficial</span></span>
+            </p>
+            <h1 tabindex="-1" class="mt-5 text-[2.5rem] leading-[1.05] font-extrabold">¿Hay peligro de lluvia o huaico donde estás?</h1>
+          </div>
+          <app-escena tono="inicio" />
+        </header>
+        <div class="p-5">
+          <button type="button" class="boton min-h-17 w-full text-xl" (click)="usarGps()"><app-icono class="h-8 w-8" tipo="gps" /> Ver mi zona ahora</button>
+          <p class="mt-3 text-center">No guardamos tu ubicación.</p>
+
+          <h2 class="mt-6 text-lg font-bold">O elige otro lugar del Perú</h2>
+          <div class="mt-3 grid grid-cols-3 gap-2.5">
+            @for (o of opciones; track o.modo) {
+              <button
+                type="button"
+                class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-marca px-1 py-2.5 text-[0.95rem] leading-tight font-bold text-marca hover:bg-[#e6f1f4]"
+                (click)="elegir(o.modo)"
+              >
+                <app-icono class="h-7 w-7" [tipo]="o.icono" />{{ o.texto }}
+              </button>
+            }
+          </div>
+
+          <h2 class="mt-6 text-lg font-bold">Aquí puedes ver</h2>
+          <ul class="mt-3 grid grid-cols-4 gap-1.5 text-center">
+            @for (p of peligros; track p.icono) {
+              <li class="flex flex-col items-center gap-2">
+                <span class="ficha h-16 w-16 bg-[#e6f1f4] text-marca [--apoyo:#1c9bc4]"><app-peligro class="h-11 w-11" [tipo]="p.icono" /></span>{{ p.texto }}
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @case ('elegir') {
+        <div class="p-5">
+          <button type="button" class="-ml-2 flex min-h-11 cursor-pointer items-center gap-1 pr-3 font-bold text-marca" (click)="volver()">
+            <app-icono tipo="volver" /> Volver
+          </button>
+          @switch (modo()) {
+            @case ('punto') {
+              <h1 tabindex="-1" class="mt-1 text-3xl leading-tight font-extrabold">Toca el lugar en el mapa</h1>
+              <p class="mt-2">El mapa se acercará con cada toque hasta que puedas marcar el lugar exacto. Solo dentro del Perú.</p>
+            }
+            @case ('coordenadas') {
+              <h1 tabindex="-1" class="mt-1 text-3xl leading-tight font-extrabold">Escribe las coordenadas</h1>
+              <ng-container [ngTemplateOutlet]="coordenadas" />
+            }
+            @case ('zona') {
+              <h1 tabindex="-1" class="mt-1 text-3xl leading-tight font-extrabold">Dibuja una zona</h1>
+              <p class="mt-2 text-lg" aria-live="polite">{{ instruccion() }}</p>
+              @if (vertices().length) {
+                <div class="mt-3 grid grid-cols-2 gap-2.5 text-marca">
+                  <button type="button" class="boton-borde" (click)="deshacer()">Deshacer</button>
+                  <button type="button" class="boton-borde" (click)="borrarZona()">Borrar</button>
+                </div>
+              }
+              @if (vertices().length >= 3) {
+                <button type="button" class="boton mt-2.5 w-full text-lg" (click)="consultarZona()">Consultar esta zona</button>
+              }
+              <details class="mt-3">
+                <summary class="cursor-pointer py-2 font-bold text-marca">Escribir las esquinas</summary>
+                <ng-container [ngTemplateOutlet]="coordenadas" />
+              </details>
+            }
+          }
+        </div>
+      }
+
+      @case ('resultado') {
+        <div class="px-5 pt-4 pb-6">
+          <div class="flex items-center gap-2.5">
+            <app-icono class="h-7 w-7 text-marca" tipo="pin" />
+            <div class="min-w-0 flex-1 leading-tight">
+              <h1 tabindex="-1" class="text-xl font-bold">{{ lugar().nombre }}</h1>
+              @if (lugar().detalle) {
+                <p class="text-sm text-suave">{{ lugar().detalle }}</p>
+              }
+            </div>
+            <button type="button" class="min-h-11 cursor-pointer rounded-full border-2 border-marca px-4 font-bold text-marca" (click)="volver()">Cambiar</button>
+          </div>
+          @if (modo() === 'zona' && respuesta()) {
+            <button type="button" class="boton-borde mt-3 w-full text-marca" (click)="corregirZona()">Corregir zona</button>
+          }
+
+          <p class="sr-only" role="status">{{ cargando() ? 'Consultando' : respuesta() ? 'Resultado listo' : '' }}</p>
+
+          @if (cargando()) {
+            <section class="mt-5 overflow-hidden rounded-3xl bg-[#d3e4ea]">
+              <div class="px-5 pt-5">
+                <p class="text-3xl leading-tight font-extrabold">{{ punto() || modo() === 'zona' ? 'Consultando…' : 'Buscando tu ubicación…' }}</p>
+                <p class="mt-2 text-lg">{{ punto() || modo() === 'zona' ? 'Puede tardar unos segundos.' : 'Si tu celular pregunta, permite el acceso.' }}</p>
+              </div>
+              <app-escena class="motion-safe:animate-pulse" tono="sin_aviso" />
+            </section>
+          }
+          @if (error()) {
+            <section class="mt-5 rounded-3xl bg-[#e3e6e7] p-5">
+              <p role="alert" class="text-xl leading-snug font-bold">{{ error() }}</p>
+              <div class="mt-4 grid gap-2.5 text-marca">
+                @if (modo() === 'zona') {
+                  <button type="button" class="boton w-full" (click)="corregirZona()"><app-icono tipo="zona" /> Corregir zona</button>
+                } @else {
+                  <button type="button" class="boton w-full" (click)="elegir('punto')"><app-icono tipo="pin" /> Tocar el mapa</button>
+                }
+                @if (reintentable()) {
+                  <button type="button" class="boton-borde w-full" (click)="reintentar()"><app-icono tipo="recargar" /> Volver a intentar</button>
+                }
+              </div>
+            </section>
+          }
+          @if (respuesta(); as r) {
+            <app-resultado [respuesta]="r" (reintentar)="reintentar()" />
+          }
+
+          <p class="mt-4 text-sm text-suave">Ante una emergencia, sigue las indicaciones de INDECI y de tu municipalidad. Alerta FEN es un proyecto universitario, no oficial.</p>
+        </div>
+      }
+    }
+  </main>
+
+  <!-- En celular, el mapa del resultado solo muestra el lugar: no atrapa el desplazamiento ni cambia la consulta. -->
   <app-mapa
-    class="h-[45dvh] md:h-full md:flex-1"
+    class="md:h-full md:flex-1"
+    [class]="{ inicio: 'max-md:hidden', elegir: 'min-h-[45dvh] flex-1', resultado: 'max-md:pointer-events-none max-md:h-64' }[pantalla()]"
     [punto]="punto()"
     [vertices]="vertices()"
     [dibujando]="dibujando()"
     (marcado)="tocarMapa($event)"
   />
-
-  <main #panel class="p-4 md:w-96 md:overflow-y-auto">
-    <h1 class="text-2xl font-bold">Alerta FEN</h1>
-    <p class="text-sm text-slate-600">Proyecto universitario, no oficial</p>
-    <p class="mt-3">Mira si hay avisos de lluvia o huaicos y qué tan peligroso es el terreno del lugar que elijas.</p>
-
-    <button
-      type="button"
-      class="mt-4 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800"
-      (click)="usarGps()"
-    >
-      Usar mi ubicación
-    </button>
-
-    <div class="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Cómo elegir el lugar">
-      @for (m of modos; track m.id) {
-        <button
-          type="button"
-          class="rounded-lg border-2 px-3 py-2 font-medium"
-          [class]="modo() === m.id ? 'border-blue-700 bg-blue-50 text-blue-900' : 'border-slate-300'"
-          [attr.aria-pressed]="modo() === m.id"
-          (click)="cambiarModo(m.id)"
-        >
-          {{ m.texto }}
-        </button>
-      }
-    </div>
-
-    @if (modo() === 'punto') {
-      <p class="mt-2 text-sm">Toca el mapa para consultar un lugar. Solo dentro del Perú.</p>
-    } @else if (cerrada()) {
-      <div class="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" class="rounded-lg border-2 border-slate-300 px-3 py-2" (click)="corregirZona()">Corregir zona</button>
-        <button type="button" class="rounded-lg border-2 border-slate-300 px-3 py-2" (click)="borrarZona()">Dibujar otra</button>
-      </div>
-    } @else {
-      <p id="instruccion" tabindex="-1" class="mt-2 text-sm" aria-live="polite">{{ instruccion() }}</p>
-      @if (vertices().length) {
-        <div class="mt-2 grid grid-cols-2 gap-2">
-          <button type="button" class="rounded-lg border-2 border-slate-300 px-3 py-2" (click)="deshacer()">Deshacer</button>
-          <button type="button" class="rounded-lg border-2 border-slate-300 px-3 py-2" (click)="borrarZona()">Borrar</button>
-        </div>
-      }
-      @if (vertices().length >= 3) {
-        <button
-          type="button"
-          class="mt-2 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800"
-          (click)="consultarZona()"
-        >
-          Consultar esta zona
-        </button>
-      }
-    }
-
-    @if (!cerrada()) {
-      <form class="mt-3" (submit)="usarCoordenadas($event, campo)">
-        <label for="coordenadas" class="text-sm font-medium">
-          {{ modo() === 'punto' ? 'O escribe las coordenadas' : 'O escribe las coordenadas de cada esquina' }}
-        </label>
-        <div class="mt-1 flex gap-2">
-          <input
-            #campo
-            id="coordenadas"
-            type="text"
-            autocomplete="off"
-            placeholder="-12.0464, -77.0428"
-            class="min-w-0 flex-1 rounded-lg border-2 border-slate-400 px-3 py-2"
-            aria-describedby="error-coordenadas"
-            [attr.aria-invalid]="errorCoordenadas() ? true : null"
-          />
-          <button type="submit" class="rounded-lg border-2 border-blue-700 px-3 py-2 font-medium text-blue-900">
-            {{ modo() === 'punto' ? 'Consultar' : 'Agregar' }}
-          </button>
-        </div>
-        <p id="error-coordenadas" role="alert" class="mt-1 text-sm text-red-800">{{ errorCoordenadas() }}</p>
-      </form>
-    }
-
-    <div id="resultado" tabindex="-1" aria-live="polite">
-      @if (cargando()) {
-        <p class="mt-5">Consultando…</p>
-      }
-      @if (error()) {
-        <p class="mt-5 rounded-lg bg-red-100 p-3 text-red-900">{{ error() }}</p>
-      }
-      @if (respuesta(); as r) {
-        <app-resultado [respuesta]="r" (reintentar)="reintentar()" />
-      }
-    </div>
-
-    <p class="mt-4 text-sm text-suave">Ante una emergencia, sigue las indicaciones de INDECI y de tu municipalidad.</p>
-  </main>
 </div>
+
+<ng-template #coordenadas>
+  <form class="mt-3" (submit)="usarCoordenadas($event, campo)">
+    <label for="coordenadas">Latitud y longitud, como aparecen en tu aplicación de mapas</label>
+    <input
+      #campo
+      id="coordenadas"
+      type="text"
+      autocomplete="off"
+      placeholder="-12.0464, -77.0428"
+      class="mt-2 min-h-13 w-full rounded-2xl border-2 border-suave px-4 text-lg"
+      aria-describedby="error-coordenadas"
+      [attr.aria-invalid]="errorCoordenadas() ? true : null"
+    />
+    <p id="error-coordenadas" role="alert" class="mt-1 font-bold text-[#b3121d]">{{ errorCoordenadas() }}</p>
+    <button type="submit" class="boton mt-2 w-full text-lg">{{ dibujando() ? 'Agregar esquina' : 'Consultar' }}</button>
+  </form>
+</ng-template>

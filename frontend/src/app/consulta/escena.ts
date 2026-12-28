@@ -12,7 +12,10 @@ interface Paleta {
   lluvia: string;
 }
 
-const PALETAS: Record<Tono, Paleta> = {
+type TonoEscena = Tono | 'inicio';
+
+const PALETAS: Record<TonoEscena, Paleta> = {
+  inicio: { fondo: '#4db4d3', medio: '#12789a', frente: '#0b4a5e', rio: '#edf5f8', casa: '#fff', techo: '#0b4a5e', nube: '#fff', lluvia: '' },
   4: { fondo: '#8f0d17', medio: '#6b0810', frente: '#43050a', rio: '#d9434c', casa: '#fff', techo: '#d9434c', nube: '#5a070e', lluvia: '#fff' },
   3: { fondo: '#eb7208', medio: '#c75a00', frente: '#7a3600', rio: '#ffd0a3', casa: '#fff6ec', techo: '#ffd0a3', nube: '#a84b00', lluvia: '#fff' },
   2: { fondo: '#f0be00', medio: '#cc9b00', frente: '#7d5e00', rio: '#fff3bf', casa: '#fff', techo: '#fff3bf', nube: '#a88000', lluvia: '#5e4700' },
@@ -21,7 +24,7 @@ const PALETAS: Record<Tono, Paleta> = {
 };
 
 /** Cantidad, largo, grosor y franja horizontal de las gotas: más lluvia, más peligro. */
-const LLUVIA: Partial<Record<Tono, [number, number, number, number, number]>> = {
+const LLUVIA: Partial<Record<TonoEscena, [number, number, number, number, number]>> = {
   2: [12, 12, 3, 226, 320],
   3: [24, 20, 3.5, 140, 325],
   4: [40, 30, 4, 20, 380],
@@ -73,7 +76,7 @@ const CASAS = [
   `,
 })
 export class Escena {
-  readonly tono = input.required<Tono>();
+  readonly tono = input.required<TonoEscena>();
 
   protected readonly casas = CASAS;
   protected readonly p = computed(() => PALETAS[this.tono()]);

@@ -22,12 +22,20 @@ describe('ConsultaPage', () => {
   let http: HttpTestingController;
   let mapa: MapaFalso;
   let darGps: (p: Punto) => void;
+  let negarGps: (e: Error) => void;
 
   const texto = () => (f.nativeElement as HTMLElement).textContent ?? '';
   const boton = (t: string) =>
     [...(f.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.trim() === t);
   const pulsar = async (t: string) => {
     boton(t)!.click();
+    await f.whenStable();
+  };
+  /** Vuelve al inicio con el historial del navegador, que responde de forma asíncrona. */
+  const cambiar = async () => {
+    const listo = new Promise((ok) => window.addEventListener('popstate', ok, { once: true }));
+    boton('Cambiar')?.click() ?? history.back();
+    await listo;
     await f.whenStable();
   };
   const tocar = async (...cs: [number, number][]) => {
@@ -40,7 +48,7 @@ describe('ConsultaPage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: Ubicacion, useValue: { obtener: () => new Promise<Punto>((ok) => (darGps = ok)) } },
+        { provide: Ubicacion, useValue: { obtener: () => new Promise<Punto>((ok, no) => ([darGps, negarGps] = [ok, no])) } },
       ],
     }).overrideComponent(ConsultaPage, { remove: { imports: [Mapa] }, add: { imports: [MapaFalso] } });
     f = TestBed.createComponent(ConsultaPage);
@@ -77,26 +85,40 @@ describe('ConsultaPage', () => {
     await pulsar('Consultar esta zona');
     http
       .expectOne('/api/v1/consultas')
-      .flush({ detail: 'Las líneas del polígono se cruzan.' }, { status: 422, statusText: 'x' });
+      .flush({ detail: 'Las líneas de la zona se cruzan.' }, { status: 422, statusText: 'x' });
     await f.whenStable();
     expect(texto()).toContain('se cruzan');
 
+    expect(boton('Volver a intentar')).toBeUndefined();
     await pulsar('Corregir zona');
     await pulsar('Deshacer');
     expect(mapa.vertices().length).toBe(3);
     expect(texto()).not.toContain('se cruzan');
   });
 
-  it('cambiar de modo cancela la consulta y borra el lugar anterior', async () => {
+  it('cambiar de lugar cancela la consulta y borra el anterior', async () => {
     await tocar([-12, -77]);
     const r = http.expectOne('/api/v1/consultas');
-    await pulsar('Dibujar una zona');
+    expect(texto()).toContain('Consultando');
+    await cambiar();
     expect(r.cancelled).toBe(true);
     expect(mapa.punto()).toBeNull();
     expect(texto()).not.toContain('Consultando');
   });
 
+  it('ofrece el mapa si no se obtiene la ubicación', async () => {
+    await pulsar('Ver mi zona ahora');
+    expect(texto()).toContain('Buscando tu ubicación');
+    negarGps(new Error('No diste permiso'));
+    await new Promise((ok) => setTimeout(ok));
+    await f.whenStable();
+    expect(texto()).toContain('No diste permiso');
+    await pulsar('Tocar el mapa');
+    expect(texto()).toContain('Toca el lugar en el mapa');
+  });
+
   const escribir = async (valor: string, accion: string) => {
+    if (!f.nativeElement.querySelector('#coordenadas')) await pulsar('Escribir coordenadas');
     const campo = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#coordenadas')!;
     campo.value = valor;
     await pulsar(accion);
@@ -115,18 +137,17 @@ describe('ConsultaPage', () => {
     const campo = await escribir('Chosica', 'Consultar');
     expect(texto()).toContain('Escribe latitud y longitud');
     expect(campo.getAttribute('aria-invalid')).toBe('true');
-    await pulsar('Dibujar una zona');
-    expect(texto()).not.toContain('Escribe latitud y longitud');
   });
 
   it('permite armar una zona solo con coordenadas', async () => {
     await pulsar('Dibujar una zona');
-    for (const c of ['-12, -77', '-12, -76', '-11, -76']) expect((await escribir(c, 'Agregar')).value).toBe('');
+    for (const c of ['-12, -77', '-12, -76', '-11, -76']) expect((await escribir(c, 'Agregar esquina')).value).toBe('');
     await pulsar('Consultar esta zona');
     http.expectOne('/api/v1/consultas').flush(RESPUESTA);
-    expect(document.activeElement?.id).toBe('resultado');
-    await pulsar('Dibujar otra');
-    expect(document.activeElement?.id).toBe('instruccion');
+    expect(document.activeElement?.textContent).toBe('Zona dibujada');
+    await cambiar();
+    expect(document.activeElement?.textContent).toContain('¿Hay peligro');
+    expect(mapa.vertices().length).toBe(0);
   });
 
   it('vuelve a intentar la misma consulta', async () => {
@@ -140,9 +161,10 @@ describe('ConsultaPage', () => {
   });
 
   it('ignora un GPS que llega tarde', async () => {
-    await pulsar('Usar mi ubicación');
-    await pulsar('Dibujar una zona');
+    await pulsar('Ver mi zona ahora');
+    await cambiar();
     darGps({ lat: -12, lon: -77, precisionMetros: 20 });
+    await new Promise((ok) => setTimeout(ok));
     await f.whenStable();
     expect(mapa.punto()).toBeNull();
   });

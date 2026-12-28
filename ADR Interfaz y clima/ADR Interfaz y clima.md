@@ -93,6 +93,12 @@ Las fases 1, 2 y 0 son el mínimo para desplegar; la 4 también, porque fue pedi
 
 ### Fase 2. Inicio y mapa
 
+**Terminada el 28/12/2026.** Decisiones tomadas al construirla:
+
+- Un toque con el mapa muy alejado no marca: lo acerca. Con el país entero a la vista, unos milímetros son muchos kilómetros.
+- El botón "atrás" del celular vuelve al inicio, no sale de la página.
+- En celular, el mapa del resultado solo muestra el lugar; para elegir otro se usa "Cambiar".
+
 - Pantalla de inicio, resultado con su mapa y botón "Cambiar".
 - Punto, zona y coordenadas con los nuevos controles, sin perder el uso por teclado.
 - Estados de espera, GPS negado y lugar fuera del Perú.

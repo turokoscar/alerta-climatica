@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 
 export type TipoPeligro = 'lluvia' | 'huaico' | 'derrumbe' | 'rocas' | 'rio' | 'orilla';
-export type TipoIcono = 'tel' | 'mochila' | 'subir' | 'nocruzar' | 'recargar' | 'info';
+export type TipoIcono = 'gps' | 'pin' | 'zona' | 'coord' | 'volver' | 'tel' | 'mochila' | 'subir' | 'nocruzar' | 'recargar' | 'info';
 
 /** Dibujo de un peligro en dos tonos: el color del texto y `--apoyo`. Siempre acompaña a una palabra. */
 @Component({
@@ -54,6 +54,29 @@ export class Peligro {
   host: { class: 'block h-6 w-6 shrink-0', 'aria-hidden': 'true' },
   template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-full w-full">
     @switch (tipo()) {
+      @case ('gps') {
+        <svg:circle cx="12" cy="12" r="6"/>
+        <svg:path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+        <svg:circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+      }
+      @case ('pin') {
+        <svg:path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/>
+        <svg:circle cx="12" cy="9.5" r="2.5"/>
+      }
+      @case ('zona') {
+        <svg:path d="M5 7l12-3 3 12-11 4Z"/>
+        <svg:circle cx="5" cy="7" r="1.8" fill="currentColor"/>
+        <svg:circle cx="17" cy="4" r="1.8" fill="currentColor"/>
+        <svg:circle cx="20" cy="16" r="1.8" fill="currentColor"/>
+        <svg:circle cx="9" cy="20" r="1.8" fill="currentColor"/>
+      }
+      @case ('coord') {
+        <svg:circle cx="12" cy="12" r="9"/>
+        <svg:path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>
+      }
+      @case ('volver') {
+        <svg:path d="M15 5l-7 7 7 7"/>
+      }
       @case ('tel') {
         <svg:path d="M5 3.5h4l1.5 5-2.5 2a13 13 0 0 0 5.5 5.5l2-2.5 5 1.5v4a2 2 0 0 1-2 2C10.5 21 3 13.5 3 5.5a2 2 0 0 1 2-2Z"/>
       }
