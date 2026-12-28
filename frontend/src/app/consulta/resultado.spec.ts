@@ -3,7 +3,7 @@ import { ResultadoCapa } from '../core/consulta.models';
 import { Resultado } from './resultado';
 
 const base: ResultadoCapa = {
-  tema: 't', nombre: 'Lluvia fuerte', tipo: 'aviso', fuente: 'SENAMHI', escala: null, estado: 'ok',
+  tema: 'lluvia_24h', nombre: 'Lluvia', tipo: 'aviso', fuente: 'SENAMHI', escala: null, estado: 'ok',
   motivo: null, niveles: [{ codigo: 3, etiqueta: 'Nivel 3' }], lugares: [], fechaDato: '2026-12-28', obtenidoEn: null, completo: true,
 };
 
@@ -15,31 +15,46 @@ async function texto(r: Partial<ResultadoCapa>): Promise<string> {
 }
 
 describe('Resultado', () => {
-  it('muestra el nivel y la fecha sin moverla de día', async () => {
+  it('muestra el aviso, su color en palabras y la fecha sin moverla de día', async () => {
     const t = await texto({});
-    expect(t).toContain('Nivel 3');
-    expect(t).toContain('28/12/2026');
+    expect(t).toContain('Lluvia fuerte');
+    expect(t).toContain('Aviso naranja para hoy, lunes 28 de diciembre.');
+    expect(t).toContain('Qué hacer ahora');
+    expect(t).toContain('SENAMHI, 28/12/2026');
     expect(t).toContain('Aviso legal');
   });
 
-  it('no presenta sin_dato como ausencia de peligro', async () => {
-    expect(await texto({ estado: 'sin_dato', niveles: [] })).toContain('No significa que no haya peligro');
-  });
-
-  it('muestra las zonas críticas con su distancia', async () => {
-    const lugares = [{ nombre: 'Quebrada Quirio', peligro: 'Flujo de detritos', distrito: 'Chosica', distanciaMetros: 420 }];
-    const t = await texto({ niveles: [], lugares });
-    expect(t).toContain('Huaico a 420 m: Quebrada Quirio, Chosica');
+  it('avisa si muestra una copia antigua, con la hora de Perú', async () => {
+    const t = await texto({ estado: 'desactualizado', obtenidoEn: '2026-12-28T20:05:00Z' });
+    expect(t).toContain('dato de las 15:05');
   });
 
   it('sin aviso o sin copia de hoy no tranquiliza', async () => {
     expect(await texto({ estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] })).toContain('puede haber peligro');
-    expect(await texto({ estado: 'no_disponible', niveles: [], fechaDato: null })).toContain('Aún no tenemos el aviso de hoy');
+    const t = await texto({ estado: 'no_disponible', niveles: [], fechaDato: null });
+    expect(t).toContain('No pudimos comprobar todos los avisos');
+    expect(t).not.toContain('Hoy no hay aviso');
+    expect(t).not.toContain('no_disponible');
   });
 
-  it('distingue la fuente caída y no muestra códigos internos', async () => {
-    const t = await texto({ tipo: 'terreno', estado: 'no_disponible', niveles: [], fechaDato: null });
-    expect(t).toContain('No se pudo consultar');
-    expect(t).not.toContain('no_disponible');
+  it('muestra tres lugares y guarda el resto', async () => {
+    const lugar = { nombre: 'Quebrada Quirio', peligro: 'Flujo de detritos', distrito: 'Chosica', distanciaMetros: 420 };
+    const t = await texto({ tipo: 'terreno', niveles: [], lugares: Array(5).fill(lugar) });
+    expect(t).toMatch(/Huaico\s*Quebrada Quirio, Chosica\s*a 420 m/);
+    expect(t).toContain('Ver 2 más');
+  });
+
+  it('junta las fuentes caídas y no presenta la falta de dato como ausencia de peligro', async () => {
+    const t = await texto({ tipo: 'terreno', nombre: 'Derrumbes', estado: 'no_disponible', niveles: [], fechaDato: null });
+    expect(t).toContain('No se pudo consultar: derrumbes. No significa que no haya peligro');
+    expect(await texto({ tipo: 'terreno', estado: 'sin_dato', niveles: [] })).toContain('No significa que no haya peligro');
+  });
+
+  it('ofrece los teléfonos de emergencia', async () => {
+    const f = TestBed.createComponent(Resultado);
+    f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', resultados: [base] });
+    await f.whenStable();
+    const enlaces = [...(f.nativeElement as HTMLElement).querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(enlaces).toEqual(['tel:116', 'tel:115', 'tel:105', 'tel:106']);
   });
 });

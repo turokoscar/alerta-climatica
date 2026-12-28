@@ -75,11 +75,14 @@ Las fases 1, 2 y 0 son el mínimo para desplegar; la 4 también, porque fue pedi
 ### Fase 0. Contenido verificado (titular)
 
 - Contrastar las recomendaciones con las guías de INDECI y anotar enlace y fecha de cada una.
-- Confirmar los teléfonos de Bomberos (116) y SAMU (106), y la cobertura del SAMU por región. **Por confirmar:** una búsqueda mostró datos contradictorios entre páginas de gob.pe, que no permiten lectura automática.
+- **Teléfonos, confirmados por el titular el 28/12/2026** con la lista nacional de emergencias: Bomberos 116, Defensa Civil 115, Policía 105 y SAMU 106. El 119, mensajería de voz en desastres, no se muestra todavía.
+- **El SAMU no figura en todas las regiones.** La lista incluye Amazonas, Áncash, Ayacucho, Huancavelica, Huánuco, Junín, La Libertad, Lambayeque, Lima Región, Loreto, Madre de Dios, Pasco, Piura, Tacna, Tumbes y Ucayali. Como menciona COVID-19, puede ser antigua: **por confirmar** la cobertura actual, sobre todo en Lima Metropolitana, Arequipa, Cajamarca, Cusco y Puno. Mientras tanto, la pantalla lo advierte.
 
 **Criterio de salida:** cada consejo y cada teléfono tienen una fuente oficial. Lo que no la tenga no se publica.
 
 ### Fase 1. Resultado con impacto
+
+**Terminada el 28/12/2026.** Agrega unos 35 KB a la primera carga, casi todo por la tipografía.
 
 - Colores, tipografía, iconos y componente de escena por nivel.
 - Cabecera según la tabla "Qué aparece arriba", escala de niveles y tarjeta del segundo aviso.
@@ -101,6 +104,7 @@ Las fases 1, 2 y 0 son el mínimo para desplegar; la 4 también, porque fue pedi
 
 - Cargar los distritos de SENAMHI (`g_00_02:00_02_004_03_000_000_0000_00_00`) al preparar la base de datos.
 - Agregar `lugar` a la respuesta de `/consultas`: distrito, provincia y departamento, o nulo.
+- Con el departamento conocido, mostrar el SAMU solo donde atiende.
 - En una zona que toca varios distritos, mostrar el de mayor superficie y "y otros".
 
 Probado el 28/12/2026: 1850 distritos, 12,8 MB comprimidos. Los nombres vienen en mayúsculas y sin tildes. **Por confirmar** si faltan distritos de creación reciente.

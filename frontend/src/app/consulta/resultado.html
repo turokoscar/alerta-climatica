@@ -1,31 +1,168 @@
-@for (bloque of bloques(); track bloque.titulo) {
-  <section class="mt-5">
-    <h2 class="text-lg font-semibold">{{ bloque.titulo }}</h2>
-    <ul class="mt-2 space-y-2">
-      @for (r of bloque.items; track r.tema) {
-        <li class="rounded-lg border-2 p-3" [class]="color(r)">
-          <p class="font-medium">{{ r.nombre }}</p>
-          @if (texto(r)) {
-            <p>{{ texto(r) }}</p>
-          }
-          @if (r.lugares.length) {
-            <ul class="mt-1 space-y-1">
-              @for (l of r.lugares; track $index) {
-                <li>
-                  <strong>{{ peligro(l.peligro) }}</strong> {{ distancia(l.distanciaMetros) }}: {{ l.nombre }}@if (l.distrito) {, {{ l.distrito }}}
-                </li>
-              }
-            </ul>
-          }
-          @if (!r.completo && r.estado !== 'no_disponible') {
-            <p class="text-sm">{{ r.lugares.length ? 'Hay más lugares cerca; se muestran los más próximos.' : 'Resultado incompleto: prueba con un área más pequeña.' }}</p>
-          }
-          <p class="text-sm text-slate-600">
-            {{ r.fuente }}@if (escala(r)) { · {{ escala(r) }} }@if (fecha(r)) { · {{ fecha(r) }} }
-          </p>
+@let r = resumen();
+<section
+  class="mt-5 overflow-hidden rounded-3xl"
+  [style.background-color]="colores[r.tono].fondo"
+  [style.color]="colores[r.tono].texto"
+>
+  <div class="px-5 pt-5">
+    <h2 class="text-4xl leading-none font-extrabold">{{ r.titulo }}</h2>
+    <p class="mt-2 text-lg leading-snug">{{ bajada() }}</p>
+    @if (horaAntigua(); as hora) {
+      <p class="mt-1 font-bold">La fuente no respondió; dato de las {{ hora }}.</p>
+    }
+  </div>
+  <app-escena [tono]="r.tono" />
+  @if (r.principal) {
+    <ul class="flex min-h-12 items-end gap-2 px-5 pt-4 pb-5" aria-label="Escala de niveles">
+      @for (e of escala; track e.nivel) {
+        @let actual = e.nivel === r.tono;
+        <li class="flex flex-1 flex-col items-center gap-1.5" [attr.aria-current]="actual ? 'true' : null">
+          <span
+            class="block w-full rounded-full border-2 border-current"
+            [class]="actual ? 'h-4 bg-current' : 'h-2.5'"
+            [style.background-color]="actual ? null : colores[e.nivel].fondo"
+          ></span>
+          <span [class]="actual ? 'font-bold' : 'text-sm'">{{ e.palabra }}</span>
+        </li>
+      }
+    </ul>
+  } @else if (r.tono === 'sin_comprobar') {
+    <div class="p-5">
+      <button type="button" class="boton-borde w-full" (click)="reintentar.emit()"><app-icono tipo="recargar" /> Volver a intentar</button>
+    </div>
+  }
+</section>
+
+@for (a of r.otros; track a.capa.tema) {
+  @if (a.nivel) {
+    <section
+      class="mt-4 flex items-center gap-3.5 rounded-3xl p-3.5"
+      [style.background-color]="colores[a.nivel].fondo"
+      [style.color]="colores[a.nivel].texto"
+    >
+      <span class="ficha h-16 w-16 bg-white text-[#7a3600] [--apoyo:#e0790f]"><app-peligro class="h-11 w-11" [tipo]="a.icono" /></span>
+      <div>
+        <h3 class="text-xl leading-tight font-bold">{{ a.nombre }}: {{ a.palabra }}</h3>
+        <p class="leading-snug">Hay otro aviso para hoy en este lugar.</p>
+      </div>
+    </section>
+  } @else {
+    <p class="mt-4 flex items-center gap-3.5 text-lg leading-snug">
+      <span class="ficha h-14 w-14 bg-[#e6f1f4] text-[#4e7f91] [--apoyo:#8fb6c4]"><app-peligro class="h-10 w-10" [tipo]="a.icono" /></span>
+      <span>
+        @if (a.comprobado) {
+          <strong>{{ a.nombre }}: sin aviso para hoy.</strong> Igual mantente atento.
+        } @else {
+          <strong>{{ a.nombre }}: no pudimos comprobar el aviso de hoy.</strong> No significa que no haya peligro.
+        }
+      </span>
+    </p>
+  }
+}
+
+@if (r.principal) {
+  <section class="mt-6">
+    <h3 class="text-xl font-bold">Qué hacer ahora</h3>
+    <ul class="mt-3 space-y-3">
+      @for (c of consejos; track c.icono) {
+        <li class="flex items-center gap-3.5 text-lg leading-snug">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-marca text-white"><app-icono [tipo]="c.icono" /></span>
+          {{ c.texto }}
         </li>
       }
     </ul>
   </section>
 }
-<p class="mt-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-950">{{ respuesta().advertencia }}</p>
+
+<section class="mt-6 rounded-3xl bg-marca p-4 text-white">
+  <h3 class="text-xl font-bold">¿Necesitas ayuda?</h3>
+  <div class="mt-3 grid grid-cols-2 gap-2.5">
+    @for (t of telefonos; track t.numero) {
+      <a [href]="'tel:' + t.numero" class="flex min-h-16 items-center gap-2.5 rounded-2xl bg-white px-3 py-2 text-marca">
+        <app-icono tipo="tel" />
+        <span class="text-sm leading-tight">{{ t.nombre }}<strong class="block text-2xl leading-none">{{ t.numero }}</strong></span>
+      </a>
+    }
+  </div>
+  <p class="mt-3 text-sm leading-snug">El SAMU no atiende en todas las regiones. Si no responde, llama al 116.</p>
+</section>
+
+@for (z of conLugares(); track z.tema) {
+  <section class="mt-6">
+    <h3 class="text-xl font-bold">{{ z.nombre }}</h3>
+    <ul class="mt-3 space-y-3.5">
+      @for (l of visibles(z); track $index) {
+        <ng-container [ngTemplateOutlet]="lugar" [ngTemplateOutletContext]="{ $implicit: l }" />
+      }
+    </ul>
+    @if (resto(z).length) {
+      <details class="mt-3">
+        <summary class="cursor-pointer py-2 font-bold text-marca">Ver {{ resto(z).length }} más</summary>
+        <ul class="mt-2 space-y-3.5">
+          @for (l of resto(z); track $index) {
+            <ng-container [ngTemplateOutlet]="lugar" [ngTemplateOutletContext]="{ $implicit: l }" />
+          }
+        </ul>
+      </details>
+    }
+    @if (!z.completo) {
+      <p class="mt-2 text-sm">Hay más lugares cerca; se muestran los más próximos.</p>
+    }
+  </section>
+}
+
+<ng-template #lugar let-l>
+  <li class="flex items-center gap-3.5">
+    <span class="ficha h-14 w-14 bg-[#f3e6da] text-[#7a4a22] [--apoyo:#c9803f]"><app-peligro class="h-10 w-10" [tipo]="iconoPeligro(l.peligro)" /></span>
+    <div class="min-w-0 flex-1 leading-snug">
+      <strong class="text-lg leading-tight">{{ peligro(l.peligro) }}</strong>
+      <span class="block">{{ l.nombre }}@if (l.distrito) {, {{ l.distrito }}}</span>
+    </div>
+    <strong class="shrink-0 text-lg">{{ distancia(l.distanciaMetros) }}</strong>
+  </li>
+</ng-template>
+
+@if (demasTerreno().length) {
+  <section class="mt-6">
+    <h3 class="text-xl font-bold">Cómo es el terreno</h3>
+    <ul class="mt-3 space-y-3.5">
+      @for (t of demasTerreno(); track t.tema) {
+        <li class="flex items-center gap-3.5 leading-snug">
+          <span class="ficha h-14 w-14 bg-[#f3e6da] text-[#7a4a22] [--apoyo:#c9803f]"><app-peligro class="h-10 w-10" [tipo]="iconoTerreno(t)" /></span>
+          <div>
+            <strong class="text-lg leading-tight">{{ t.nombre }}</strong>
+            <span class="block">{{ textoTerreno(t) }}</span>
+            @if (!t.completo) {
+              <span class="block text-sm">Resultado incompleto: prueba con un área más pequeña.</span>
+            }
+            @if (t.escala) {
+              <span class="block text-sm text-suave">Mapa general, no evalúa una casa</span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (caidas(); as nombres) {
+  <section class="mt-6 rounded-3xl border-2 border-dashed border-[#7fa3b0] p-4">
+    <p class="leading-snug"><strong>No se pudo consultar:</strong> {{ nombres }}. No significa que no haya peligro.</p>
+    <button type="button" class="boton-borde mt-3 w-full" (click)="reintentar.emit()"><app-icono tipo="recargar" /> Volver a intentar</button>
+  </section>
+}
+
+<footer class="mt-6 flex gap-2.5 text-sm text-suave">
+  <app-icono tipo="info" />
+  <div>
+    <p>{{ respuesta().advertencia }}</p>
+    <details class="mt-1">
+      <summary class="cursor-pointer py-1 font-bold">De dónde salen los datos</summary>
+      <ul class="list-disc pl-5">
+        @for (f of fuentes(); track f) {
+          <li>{{ f }}</li>
+        }
+      </ul>
+    </details>
+  </div>
+</footer>

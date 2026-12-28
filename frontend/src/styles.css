@@ -1,3 +1,39 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+  --color-marca: #0b4a5e;
+  --color-tinta: #10262b;
+  --color-suave: #35535c;
+}
+
+@layer base {
+  body {
+    color: var(--color-tinta);
+  }
+  :focus-visible {
+    outline: 4px solid #1c7fa6;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .ficha {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 1rem;
+  }
+  .boton-borde {
+    display: flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border: 2px solid currentColor;
+    border-radius: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}

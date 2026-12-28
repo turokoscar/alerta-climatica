@@ -1,61 +1,127 @@
-import { Component, computed, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, input, output } from '@angular/core';
 import { ConsultaRespuesta, ResultadoCapa } from '../core/consulta.models';
+import { Escena } from './escena';
+import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { peligroSencillo } from './lenguaje';
+import { COLORES, COLOR_NIVEL, Nivel, resumir } from './resumen';
+
+const LUGARES_VISIBLES = 3;
 
 @Component({
   selector: 'app-resultado',
+  imports: [Escena, Icono, NgTemplateOutlet, Peligro],
   templateUrl: './resultado.html',
 })
 export class Resultado {
   readonly respuesta = input.required<ConsultaRespuesta>();
+  readonly reintentar = output<void>();
 
-  protected readonly bloques = computed(() => {
-    const r = this.respuesta().resultados;
-    return [
-      { titulo: 'Avisos para hoy', items: r.filter((x) => x.tipo === 'aviso') },
-      { titulo: 'Peligro del terreno', items: r.filter((x) => x.tipo === 'terreno') },
-    ];
+  protected readonly colores = COLORES;
+  protected readonly escala: readonly { nivel: Nivel; palabra: string }[] = [
+    { nivel: 2, palabra: 'Moderado' },
+    { nivel: 3, palabra: 'Fuerte' },
+    { nivel: 4, palabra: 'Extremo' },
+  ];
+
+  /** Contrastar con INDECI antes de publicar (fase 0 del ADR de interfaz y clima). */
+  protected readonly consejos: readonly { icono: TipoIcono; texto: string }[] = [
+    { icono: 'subir', texto: 'Aléjate de ríos y quebradas. Busca un lugar alto y seguro.' },
+    { icono: 'nocruzar', texto: 'No cruces ríos, quebradas ni calles con corriente.' },
+    { icono: 'mochila', texto: 'Ten lista tu mochila de emergencia.' },
+  ];
+
+  protected readonly telefonos = [
+    { nombre: 'Bomberos', numero: '116' },
+    { nombre: 'Defensa Civil', numero: '115' },
+    { nombre: 'Policía', numero: '105' },
+    { nombre: 'SAMU', numero: '106' },
+  ];
+
+  protected readonly resumen = computed(() => resumir(this.respuesta().resultados));
+
+  protected readonly bajada = computed(() => {
+    const { tono, principal } = this.resumen();
+    if (tono === 'sin_aviso')
+      return 'Ni de lluvia ni de huaicos, para este lugar. Igual mantente atento: puede haber peligro.';
+    if (!principal?.nivel) return 'Vuelve a intentar en unos minutos. No significa que no haya peligro.';
+    const { capa, nivel } = principal;
+    const dia = capa.fechaDato ? `, ${this.fechaLarga(capa.fechaDato)}` : '';
+    const zona = capa.niveles.length > 1 ? ' Es el nivel más alto dentro de la zona.' : '';
+    return `Aviso ${COLOR_NIVEL[nivel]} para hoy${dia}.${zona}`;
   });
 
-  protected texto(r: ResultadoCapa): string {
-    switch (r.estado) {
-      case 'ok':
-      case 'desactualizado':
-        return r.niveles.map((n) => n.etiqueta).join(', ');
-      case 'sin_dato':
-        if (r.motivo === 'sin_cruce' && r.tipo === 'aviso')
-          return 'No hay aviso para hoy en este lugar. Igual mantente atento: puede haber peligro.';
-        if (r.motivo === 'sin_cruce') return 'No hay lugares registrados cerca. No significa que no haya peligro.';
-        return 'Sin información. No significa que no haya peligro.';
-      case 'no_disponible':
-        return r.tipo === 'aviso' ? 'Aún no tenemos el aviso de hoy. No significa que no haya peligro.' : 'No se pudo consultar.';
-    }
+  /** Presente si la fuente dejó de responder y se muestra la última copia. */
+  protected readonly horaAntigua = computed(() => {
+    const capa = this.resumen().principal?.capa;
+    return capa?.estado === 'desactualizado' && capa.obtenidoEn ? this.hora(capa.obtenidoEn) : '';
+  });
+
+  private readonly terreno = computed(() => this.respuesta().resultados.filter((r) => r.tipo === 'terreno'));
+  protected readonly conLugares = computed(() => this.terreno().filter((r) => r.lugares.length));
+  protected readonly demasTerreno = computed(() =>
+    this.terreno().filter((r) => !r.lugares.length && r.estado !== 'no_disponible'),
+  );
+  protected readonly caidas = computed(() =>
+    this.terreno()
+      .filter((r) => r.estado === 'no_disponible')
+      .map((r) => r.nombre.toLowerCase())
+      .join('; '),
+  );
+
+  protected readonly fuentes = computed(() =>
+    this.respuesta()
+      .resultados.filter((r) => r.estado !== 'no_disponible')
+      .map((r) => `${r.nombre}: ${r.fuente}${r.fechaDato ? `, ${this.fechaCorta(r.fechaDato)}` : ', fecha no informada'}`),
+  );
+
+  protected visibles(r: ResultadoCapa) {
+    return r.lugares.slice(0, LUGARES_VISIBLES);
+  }
+
+  protected resto(r: ResultadoCapa) {
+    return r.lugares.slice(LUGARES_VISIBLES);
   }
 
   protected readonly peligro = peligroSencillo;
 
-  /** La escala técnica se traduce a lo que implica para quien consulta. */
-  protected escala(r: ResultadoCapa): string {
-    return r.escala ? 'Mapa general, no evalúa una casa' : '';
+  /** Dibujo del primer peligro nombrado, que es el principal en el inventario. */
+  protected iconoPeligro(oficial: string): TipoPeligro {
+    const t = peligroSencillo(oficial).toLowerCase();
+    if (t.startsWith('huaico')) return 'huaico';
+    if (t.startsWith('caída')) return 'rocas';
+    if (/^(desborde|inundación)/.test(t)) return 'rio';
+    if (t.startsWith('desgaste de la orilla')) return 'orilla';
+    return 'derrumbe';
   }
 
-  /** Color del aviso. El texto ya dice el nivel, así que el color no es la única señal. */
-  protected color(r: ResultadoCapa): string {
-    if (r.tipo !== 'aviso' || !r.niveles.length) return 'border-slate-300';
-    return { 2: 'border-yellow-400 bg-yellow-50', 3: 'border-orange-500 bg-orange-50', 4: 'border-red-600 bg-red-50' }[r.niveles[0].codigo] ?? 'border-slate-300';
+  protected iconoTerreno(r: ResultadoCapa): TipoPeligro {
+    return r.tema === 'inundacion_fluvial' ? 'rio' : 'derrumbe';
+  }
+
+  protected textoTerreno(r: ResultadoCapa): string {
+    if (r.niveles.length) return r.niveles.map((n) => n.etiqueta).join(', ');
+    if (r.motivo === 'sin_cruce') return 'No hay lugares registrados cerca. No significa que no haya peligro.';
+    return 'Sin información. No significa que no haya peligro.';
   }
 
   protected distancia(metros: number): string {
-    if (metros < 10) return 'en este lugar';
+    if (metros < 10) return 'aquí';
     return metros < 1000 ? `a ${metros} m` : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`;
   }
 
-  /** Fecha sin hora: se formatea a mano para que la zona horaria no la mueva un día. */
-  protected fecha(r: ResultadoCapa): string {
-    if (r.estado === 'no_disponible') return '';
-    if (!r.fechaDato) return 'Fecha no informada por la entidad';
-    const [a, m, d] = r.fechaDato.split('-');
-    const texto = `Dato del ${d}/${m}/${a}`;
-    return r.estado === 'desactualizado' ? `${texto}; la fuente no respondió` : texto;
+  /** Fechas sin hora: se tratan en UTC para que la zona horaria no las mueva un día. */
+  private fechaLarga(iso: string): string {
+    return new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+      .format(new Date(`${iso}T00:00:00Z`))
+      .replace(',', '');
+  }
+
+  private fechaCorta(iso: string): string {
+    return iso.split('-').reverse().join('/');
+  }
+
+  private hora(iso: string): string {
+    return new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Lima' }).format(new Date(iso));
   }
 }

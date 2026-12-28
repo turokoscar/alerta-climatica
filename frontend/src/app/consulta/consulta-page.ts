@@ -22,6 +22,7 @@ export class ConsultaPage {
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private enCurso?: Subscription;
   private turno = 0;
+  private ultima?: Observable<ConsultaRespuesta>;
 
   protected readonly modos = [
     { id: 'punto', texto: 'Marcar un punto' },
@@ -123,6 +124,13 @@ export class ConsultaPage {
     this.enfocar('#instruccion');
   }
 
+  protected reintentar(): void {
+    const consulta = this.ultima;
+    this.descartarResultado();
+    if (consulta) this.enviar(consulta);
+    this.enfocar('#resultado');
+  }
+
   private limpiar(): void {
     this.descartarResultado();
     this.punto.set(null);
@@ -145,6 +153,7 @@ export class ConsultaPage {
   }
 
   private enviar(consulta: Observable<ConsultaRespuesta>): void {
+    this.ultima = consulta;
     this.cargando.set(true);
     this.enCurso = consulta.subscribe({
       next: (r) => {

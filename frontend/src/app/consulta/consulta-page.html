@@ -92,10 +92,10 @@
         <p class="mt-5 rounded-lg bg-red-100 p-3 text-red-900">{{ error() }}</p>
       }
       @if (respuesta(); as r) {
-        <app-resultado [respuesta]="r" />
+        <app-resultado [respuesta]="r" (reintentar)="reintentar()" />
       }
     </div>
 
-    <p class="mt-6 text-sm text-slate-600">Ante una emergencia, sigue las indicaciones de INDECI y de tu municipalidad.</p>
+    <p class="mt-4 text-sm text-suave">Ante una emergencia, sigue las indicaciones de INDECI y de tu municipalidad.</p>
   </main>
 </div>

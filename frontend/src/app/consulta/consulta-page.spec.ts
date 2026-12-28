@@ -129,6 +129,16 @@ describe('ConsultaPage', () => {
     expect(document.activeElement?.id).toBe('instruccion');
   });
 
+  it('vuelve a intentar la misma consulta', async () => {
+    await tocar([-12, -77]);
+    http.expectOne('/api/v1/consultas').flush(RESPUESTA);
+    await f.whenStable();
+    await pulsar('Volver a intentar');
+    const r = http.expectOne('/api/v1/consultas');
+    expect(r.request.body.geometria.coordinates).toEqual([-77, -12]);
+    r.flush(RESPUESTA);
+  });
+
   it('ignora un GPS que llega tarde', async () => {
     await pulsar('Usar mi ubicación');
     await pulsar('Dibujar una zona');
