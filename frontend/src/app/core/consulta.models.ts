@@ -8,6 +8,8 @@ export interface Coordenada {
 export interface Punto extends Coordenada {
   /** Radio de error del GPS; ausente si el punto se marcó en el mapa. */
   precisionMetros?: number;
+  /** El lugar no se eligió tocando el mapa: hay que acercar la vista. */
+  acercar?: boolean;
 }
 
 export interface ResultadoCapa {

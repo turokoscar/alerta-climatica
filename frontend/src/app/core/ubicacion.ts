@@ -11,7 +11,7 @@ export class Ubicacion {
       }
       navigator.geolocation.getCurrentPosition(
         ({ coords }) =>
-          ok({ lat: coords.latitude, lon: coords.longitude, precisionMetros: coords.accuracy }),
+          ok({ lat: coords.latitude, lon: coords.longitude, precisionMetros: coords.accuracy, acercar: true }),
         () => mal(new Error('No se pudo obtener tu ubicación. Marca el punto en el mapa.')),
         { enableHighAccuracy: true, timeout: 15000 },
       );

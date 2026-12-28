@@ -44,6 +44,7 @@ describe('ConsultaPage', () => {
       ],
     }).overrideComponent(ConsultaPage, { remove: { imports: [Mapa] }, add: { imports: [MapaFalso] } });
     f = TestBed.createComponent(ConsultaPage);
+    document.body.append(f.nativeElement);
     http = TestBed.inject(HttpTestingController);
     await f.whenStable();
     mapa = f.debugElement.query((d) => d.componentInstance instanceof MapaFalso).componentInstance;
@@ -93,6 +94,39 @@ describe('ConsultaPage', () => {
     expect(r.cancelled).toBe(true);
     expect(mapa.punto()).toBeNull();
     expect(texto()).not.toContain('Consultando');
+  });
+
+  const escribir = async (valor: string, accion: string) => {
+    const campo = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#coordenadas')!;
+    campo.value = valor;
+    await pulsar(accion);
+    return campo;
+  };
+
+  it('consulta las coordenadas escritas y acerca el mapa', async () => {
+    await escribir('-12.0464, -77.0428', 'Consultar');
+    const r = http.expectOne('/api/v1/consultas');
+    expect(r.request.body.geometria.coordinates).toEqual([-77.0428, -12.0464]);
+    expect(mapa.punto()?.acercar).toBe(true);
+    r.flush(RESPUESTA);
+  });
+
+  it('explica una coordenada mal escrita sin consultar', async () => {
+    const campo = await escribir('Chosica', 'Consultar');
+    expect(texto()).toContain('Escribe latitud y longitud');
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    await pulsar('Dibujar una zona');
+    expect(texto()).not.toContain('Escribe latitud y longitud');
+  });
+
+  it('permite armar una zona solo con coordenadas', async () => {
+    await pulsar('Dibujar una zona');
+    for (const c of ['-12, -77', '-12, -76', '-11, -76']) expect((await escribir(c, 'Agregar')).value).toBe('');
+    await pulsar('Consultar esta zona');
+    http.expectOne('/api/v1/consultas').flush(RESPUESTA);
+    expect(document.activeElement?.id).toBe('resultado');
+    await pulsar('Dibujar otra');
+    expect(document.activeElement?.id).toBe('instruccion');
   });
 
   it('ignora un GPS que llega tarde', async () => {

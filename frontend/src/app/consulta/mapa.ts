@@ -56,11 +56,13 @@ export class Mapa implements OnDestroy {
     const centro: L.LatLngTuple = [p.lat, p.lon];
     if (p.precisionMetros) L.circle(centro, { radius: p.precisionMetros, weight: 1, interactive: false }).addTo(this.dibujo);
     L.circleMarker(centro, { radius: 8, color: '#fff', weight: 3, fillColor: '#1d4ed8', fillOpacity: 1, interactive: false }).addTo(this.dibujo);
-    this.mapa.setView(centro, Math.max(this.mapa.getZoom(), p.precisionMetros ? 14 : 0));
+    this.mapa.setView(centro, Math.max(this.mapa.getZoom(), p.acercar ? 14 : 0));
   }
 
   private dibujarZona(vertices: readonly Coordenada[]): void {
     const puntos = vertices.map((v): L.LatLngTuple => [v.lat, v.lon]);
+    // Una esquina escrita puede quedar fuera de la vista.
+    if (!this.mapa!.getBounds().contains(puntos.at(-1)!)) this.mapa!.fitBounds(puntos, { maxZoom: 15, padding: [30, 30] });
     // interactive: false deja pasar los toques al mapa, también dentro de la zona.
     const estilo = { color: '#1d4ed8', weight: 3, interactive: false };
     if (puntos.length > 2) L.polygon(puntos, { ...estilo, fillOpacity: 0.15 }).addTo(this.dibujo);

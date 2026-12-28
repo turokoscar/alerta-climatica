@@ -1,7 +1,8 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { ConsultaApi, mensajeError } from '../core/consulta-api';
 import { ConsultaRespuesta, Coordenada, Punto } from '../core/consulta.models';
+import { leerCoordenadas } from '../core/coordenadas';
 import { Ubicacion } from '../core/ubicacion';
 import { Mapa } from './mapa';
 import { Resultado } from './resultado';
@@ -17,6 +18,8 @@ const MAXIMO_VERTICES = 199;
 export class ConsultaPage {
   private readonly api = inject(ConsultaApi);
   private readonly ubicacion = inject(Ubicacion);
+  private readonly injector = inject(Injector);
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private enCurso?: Subscription;
   private turno = 0;
 
@@ -31,6 +34,7 @@ export class ConsultaPage {
   protected readonly cerrada = signal(false);
   protected readonly respuesta = signal<ConsultaRespuesta | null>(null);
   protected readonly error = signal('');
+  protected readonly errorCoordenadas = signal('');
   protected readonly cargando = signal(false);
 
   protected readonly dibujando = computed(() => this.modo() === 'zona' && !this.cerrada());
@@ -73,8 +77,30 @@ export class ConsultaPage {
     this.vertices.update((v) => [...v, c]);
   }
 
+  /** Alternativa al mapa para quien usa teclado o lector de pantalla. */
+  protected usarCoordenadas(evento: Event, campo: HTMLInputElement): void {
+    evento.preventDefault();
+    let c: Coordenada;
+    try {
+      c = leerCoordenadas(campo.value);
+    } catch (e) {
+      this.errorCoordenadas.set((e as Error).message);
+      campo.focus();
+      return;
+    }
+    this.errorCoordenadas.set('');
+    if (this.modo() === 'punto') {
+      this.consultarPunto({ ...c, acercar: true });
+    } else {
+      this.tocarMapa(c);
+      campo.value = '';
+      campo.focus();
+    }
+  }
+
   protected deshacer(): void {
     this.vertices.update((v) => v.slice(0, -1));
+    if (!this.vertices().length) this.enfocar('#instruccion');
   }
 
   protected consultarZona(): void {
@@ -82,19 +108,34 @@ export class ConsultaPage {
     if (vertices.length < 3) return;
     this.cerrada.set(true);
     this.enviar(this.api.consultarZona(vertices));
+    this.enfocar('#resultado');
   }
 
   /** Reabre la zona para corregirla, por ejemplo si sus líneas se cruzan. */
   protected corregirZona(): void {
     this.descartarResultado();
     this.cerrada.set(false);
+    this.enfocar('#instruccion');
   }
 
-  protected limpiar(): void {
+  protected borrarZona(): void {
+    this.limpiar();
+    this.enfocar('#instruccion');
+  }
+
+  private limpiar(): void {
     this.descartarResultado();
     this.punto.set(null);
     this.vertices.set([]);
     this.cerrada.set(false);
+  }
+
+  /** El botón pulsado desaparece: sin esto, quien usa teclado volvería al inicio de la página. */
+  private enfocar(selector: string): void {
+    afterNextRender(
+      () => this.panel().nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.injector },
+    );
   }
 
   private consultarPunto(p: Punto): void {
@@ -120,6 +161,7 @@ export class ConsultaPage {
     this.turno++;
     this.respuesta.set(null);
     this.error.set('');
+    this.errorCoordenadas.set('');
     this.cargando.set(false);
   }
 
