@@ -25,8 +25,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorErrores>();
 builder.Services.AddHealthChecks().AddDbContextCheck<AlertaFenDbContext>();
 
-// Límite holgado: muchos celulares comparten la IP de su operador.
-var porMinuto = builder.Configuration.GetValue("LimiteConsultasPorMinuto", 120);
+// Límite holgado: muchos celulares comparten la IP de su operador, y cada lugar usa dos consultas (avisos y terreno).
+var porMinuto = builder.Configuration.GetValue("LimiteConsultasPorMinuto", 240);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

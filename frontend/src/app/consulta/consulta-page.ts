@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ConsultaApi, geometriaPunto, geometriaZona, mensajeError } from '../core/consulta-api';
-import { ConsultaRespuesta, Coordenada, Geometria, Punto } from '../core/consulta.models';
+import { ConsultaRespuesta, Coordenada, Geometria, Punto, Terreno } from '../core/consulta.models';
 import { leerCoordenadas } from '../core/coordenadas';
 import { Ubicacion } from '../core/ubicacion';
 import { Escena } from './escena';
@@ -28,6 +28,7 @@ export class ConsultaPage {
   private readonly injector = inject(Injector);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private enCurso?: Subscription;
+  private terrenoEnCurso?: Subscription;
   private turno = 0;
 
   protected readonly opciones: readonly { modo: Modo; icono: TipoIcono; texto: string }[] = [
@@ -48,7 +49,9 @@ export class ConsultaPage {
   protected readonly vertices = signal<readonly Coordenada[]>([]);
   /** Lo último que se consultó. */
   protected readonly geometria = signal<Geometria | null>(null);
+  /** Avisos del lugar. */
   protected readonly respuesta = signal<ConsultaRespuesta | null>(null);
+  protected readonly terreno = signal<Terreno>('cargando');
   protected readonly error = signal('');
   /** Falso si repetir la misma consulta daría el mismo error. */
   protected readonly reintentable = signal(true);
@@ -85,7 +88,7 @@ export class ConsultaPage {
     window.addEventListener('popstate', alVolver);
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('popstate', alVolver);
-      this.enCurso?.unsubscribe();
+      this.cancelar();
     });
   }
 
@@ -188,7 +191,8 @@ export class ConsultaPage {
   private enviar(geometria: Geometria): void {
     this.geometria.set(geometria);
     this.cargando.set(true);
-    this.enCurso = this.api.consultar(geometria, this.punto()?.precisionMetros ?? null).subscribe({
+    this.consultarTerreno();
+    this.enCurso = this.api.consultar('aviso', geometria, this.precision()).subscribe({
       next: (r) => {
         this.respuesta.set(r);
         this.cargando.set(false);
@@ -198,6 +202,27 @@ export class ConsultaPage {
         this.fallar(mensajeError(e));
       },
     });
+  }
+
+  /** Va a la vez que los avisos, que nunca lo esperan. */
+  protected consultarTerreno(): void {
+    const geometria = this.geometria();
+    if (!geometria) return;
+    this.terrenoEnCurso?.unsubscribe();
+    this.terreno.set('cargando');
+    this.terrenoEnCurso = this.api.consultar('terreno', geometria, this.precision()).subscribe({
+      next: (r) => this.terreno.set(r.resultados),
+      error: () => this.terreno.set('error'),
+    });
+  }
+
+  private precision(): number | null {
+    return this.punto()?.precisionMetros ?? null;
+  }
+
+  private cancelar(): void {
+    this.enCurso?.unsubscribe();
+    this.terrenoEnCurso?.unsubscribe();
   }
 
   private irA(pantalla: Exclude<Pantalla, 'inicio'>): void {
@@ -229,7 +254,7 @@ export class ConsultaPage {
 
   /** Borra el resultado anterior para que nunca se vea junto a otro lugar. */
   private descartarResultado(): void {
-    this.enCurso?.unsubscribe();
+    this.cancelar();
     this.turno++;
     this.respuesta.set(null);
     this.error.set('');

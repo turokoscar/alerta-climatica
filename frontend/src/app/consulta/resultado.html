@@ -93,29 +93,69 @@
   <app-clima [geometria]="g" />
 }
 
-@for (z of conLugares(); track z.tema) {
-  <section class="mt-6">
-    <h3 class="text-xl font-bold">{{ z.nombre }}</h3>
-    <ul class="mt-3 space-y-3.5">
-      @for (l of visibles(z); track $index) {
-        <ng-container [ngTemplateOutlet]="lugar" [ngTemplateOutletContext]="{ $implicit: l }" />
+<!-- Recibe el foco al reintentar, porque el botón pulsado desaparece. -->
+<div #terrenoRef tabindex="-1" [attr.aria-busy]="terreno() === 'cargando'">
+  <p class="sr-only" role="status">{{ terreno() === 'cargando' ? '' : 'Información del terreno lista' }}</p>
+  @if (terreno() === 'cargando') {
+    <p class="mt-6 flex items-center gap-3.5 text-lg leading-snug">
+      <span class="ficha h-14 w-14 bg-[#f3e6da] text-[#7a4a22] [--apoyo:#c9803f] motion-safe:animate-pulse"><app-peligro class="h-10 w-10" tipo="derrumbe" /></span>
+      Buscando lugares peligrosos y cómo es el terreno…
+    </p>
+  }
+  @for (z of conLugares(); track z.tema) {
+    <section class="mt-6">
+      <h3 class="text-xl font-bold">{{ z.nombre }}</h3>
+      <ul class="mt-3 space-y-3.5">
+        @for (l of visibles(z); track $index) {
+          <ng-container [ngTemplateOutlet]="lugar" [ngTemplateOutletContext]="{ $implicit: l }" />
+        }
+      </ul>
+      @if (resto(z).length) {
+        <details class="mt-3">
+          <summary class="cursor-pointer py-2 font-bold text-marca">Ver {{ resto(z).length }} más</summary>
+          <ul class="mt-2 space-y-3.5">
+            @for (l of resto(z); track $index) {
+              <ng-container [ngTemplateOutlet]="lugar" [ngTemplateOutletContext]="{ $implicit: l }" />
+            }
+          </ul>
+        </details>
       }
-    </ul>
-    @if (resto(z).length) {
-      <details class="mt-3">
-        <summary class="cursor-pointer py-2 font-bold text-marca">Ver {{ resto(z).length }} más</summary>
-        <ul class="mt-2 space-y-3.5">
-          @for (l of resto(z); track $index) {
-            <ng-container [ngTemplateOutlet]="lugar" [ngTemplateOutletContext]="{ $implicit: l }" />
-          }
-        </ul>
-      </details>
-    }
-    @if (!z.completo) {
-      <p class="mt-2 text-sm">Hay más lugares cerca; se muestran los más próximos.</p>
-    }
-  </section>
-}
+      @if (!z.completo) {
+        <p class="mt-2 text-sm">Hay más lugares cerca; se muestran los más próximos.</p>
+      }
+    </section>
+  }
+
+  @if (demasTerreno().length) {
+    <section class="mt-6">
+      <h3 class="text-xl font-bold">Cómo es el terreno</h3>
+      <ul class="mt-3 space-y-3.5">
+        @for (t of demasTerreno(); track t.tema) {
+          <li class="flex items-center gap-3.5 leading-snug">
+            <span class="ficha h-14 w-14 bg-[#f3e6da] text-[#7a4a22] [--apoyo:#c9803f]"><app-peligro class="h-10 w-10" [tipo]="iconoTerreno(t)" /></span>
+            <div>
+              <strong class="text-lg leading-tight">{{ t.nombre }}</strong>
+              <span class="block">{{ textoTerreno(t) }}</span>
+              @if (!t.completo) {
+                <span class="block text-sm">Resultado incompleto: prueba con un área más pequeña.</span>
+              }
+              @if (t.escala) {
+                <span class="block text-sm text-suave">Mapa general, no evalúa una casa</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (caidas(); as nombres) {
+    <section class="mt-6 rounded-3xl border-2 border-dashed border-[#7fa3b0] p-4">
+      <p class="leading-snug"><strong>No se pudo consultar:</strong> {{ nombres }}. No significa que no haya peligro.</p>
+      <button type="button" class="boton-borde mt-3 w-full" (click)="reintentarTerreno.emit(); terrenoRef.focus()"><app-icono tipo="recargar" /> Volver a intentar</button>
+    </section>
+  }
+</div>
 
 <ng-template #lugar let-l>
   <li class="flex items-center gap-3.5">
@@ -127,36 +167,6 @@
     <strong class="shrink-0 text-lg">{{ distancia(l.distanciaMetros) }}</strong>
   </li>
 </ng-template>
-
-@if (demasTerreno().length) {
-  <section class="mt-6">
-    <h3 class="text-xl font-bold">Cómo es el terreno</h3>
-    <ul class="mt-3 space-y-3.5">
-      @for (t of demasTerreno(); track t.tema) {
-        <li class="flex items-center gap-3.5 leading-snug">
-          <span class="ficha h-14 w-14 bg-[#f3e6da] text-[#7a4a22] [--apoyo:#c9803f]"><app-peligro class="h-10 w-10" [tipo]="iconoTerreno(t)" /></span>
-          <div>
-            <strong class="text-lg leading-tight">{{ t.nombre }}</strong>
-            <span class="block">{{ textoTerreno(t) }}</span>
-            @if (!t.completo) {
-              <span class="block text-sm">Resultado incompleto: prueba con un área más pequeña.</span>
-            }
-            @if (t.escala) {
-              <span class="block text-sm text-suave">Mapa general, no evalúa una casa</span>
-            }
-          </div>
-        </li>
-      }
-    </ul>
-  </section>
-}
-
-@if (caidas(); as nombres) {
-  <section class="mt-6 rounded-3xl border-2 border-dashed border-[#7fa3b0] p-4">
-    <p class="leading-snug"><strong>No se pudo consultar:</strong> {{ nombres }}. No significa que no haya peligro.</p>
-    <button type="button" class="boton-borde mt-3 w-full" (click)="reintentar.emit()"><app-icono tipo="recargar" /> Volver a intentar</button>
-  </section>
-}
 
 <app-consejos />
 

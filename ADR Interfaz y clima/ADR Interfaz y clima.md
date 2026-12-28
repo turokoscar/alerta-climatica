@@ -27,7 +27,8 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
 7. **Tipografía Atkinson Hyperlegible Next,** diseñada para lectura con baja visión y servida desde nuestro servidor. Así no se avisa a terceros de cada visita ni se relaja la política de seguridad de la web.
 8. **Clima de Open-Meteo, consultado por nuestra API** y en una petición aparte, para que nunca retrase ni bloquee un aviso.
 9. **El clima va debajo de los avisos** y se rotula como pronóstico. Si ambos difieren, prevalece el aviso de SENAMHI.
-10. **Nombre del lugar desde los límites distritales de SENAMHI,** guardados en PostGIS. No se usa un buscador externo de direcciones.
+10. **Avisos y terreno, en dos consultas a la vez** (`tipo`: `aviso` o `terreno`). Los avisos salen de nuestra base de datos y no esperan a INGEMMET. Medido el 28/12/2026 con INGEMMET sin responder: el aviso aparece en 1 segundo y el terreno se da por caído a los 18.
+11. **Nombre del lugar desde los límites distritales de SENAMHI,** guardados en PostGIS. No se usa un buscador externo de direcciones.
 
 ### Qué aparece arriba
 

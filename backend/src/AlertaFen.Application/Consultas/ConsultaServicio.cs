@@ -28,7 +28,7 @@ public sealed class ConsultaServicio(
         var lugar = await UbicarAsync(geometria, ct);
 
         var porCapa = fuentes.ToDictionary(f => f.CapaId);
-        var resultados = await Task.WhenAll(CatalogoCapas.Todas.Select(
+        var resultados = await Task.WhenAll(CatalogoCapas.Todas.Where(c => peticion.Tipo is null || c.Tipo == peticion.Tipo).Select(
             capa => ConsultarCapaAsync(capa, porCapa.GetValueOrDefault(capa.Id), geometria, peticion.PrecisionMetros, ct)));
 
         return new ConsultaRespuesta(reloj.GetUtcNow(), Advertencia, lugar, [.. resultados.Select(ResultadoDto.Desde)]);

@@ -44,6 +44,9 @@ export interface ResultadoCapa {
   completo: boolean;
 }
 
+/** El terreno se pide aparte porque sus fuentes pueden tardar. */
+export type Terreno = readonly ResultadoCapa[] | 'cargando' | 'error';
+
 export interface Lugar {
   distrito: string;
   provincia: string;

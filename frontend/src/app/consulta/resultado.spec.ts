@@ -9,7 +9,10 @@ const base: ResultadoCapa = {
 
 async function texto(r: Partial<ResultadoCapa>, lugar: Lugar | null = null): Promise<string> {
   const f = TestBed.createComponent(Resultado);
-  f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: 'Aviso legal', lugar, resultados: [{ ...base, ...r }] });
+  const capa = { ...base, ...r };
+  const esTerreno = capa.tipo === 'terreno';
+  f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: 'Aviso legal', lugar, resultados: esTerreno ? [] : [capa] });
+  f.componentRef.setInput('terreno', esTerreno ? [capa] : []);
   await f.whenStable();
   return (f.nativeElement as HTMLElement).textContent ?? '';
 }
@@ -63,6 +66,7 @@ describe('Resultado', () => {
   it('ofrece los teléfonos de emergencia', async () => {
     const f = TestBed.createComponent(Resultado);
     f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', lugar: null, resultados: [base] });
+    f.componentRef.setInput('terreno', []);
     await f.whenStable();
     const enlaces = [...(f.nativeElement as HTMLElement).querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute('href'));
     expect(enlaces).toEqual(['tel:116', 'tel:115', 'tel:105', 'tel:106']);

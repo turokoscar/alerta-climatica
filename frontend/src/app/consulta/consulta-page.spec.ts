@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -58,7 +58,11 @@ describe('ConsultaPage', () => {
     mapa = f.debugElement.query((d) => d.componentInstance instanceof MapaFalso).componentInstance;
   });
 
+  const pedido = (tipo: string) => (r: HttpRequest<{ tipo?: string }>) => r.url === '/api/v1/consultas' && r.body?.tipo === tipo;
+  const avisos = () => http.expectOne(pedido('aviso'));
+
   afterEach(() => {
+    http.match(pedido('terreno'));
     http.match('/api/v1/clima'); // Se prueba en clima.spec.ts.
     http.verify();
   });
@@ -69,7 +73,7 @@ describe('ConsultaPage', () => {
     expect(boton('Consultar esta zona')).toBeUndefined();
     await tocar([-11, -76], [-11, -76]); // El toque repetido no cuenta.
     await pulsar('Consultar esta zona');
-    const r = http.expectOne('/api/v1/consultas');
+    const r = avisos();
     expect(r.request.body.geometria).toEqual({
       type: 'Polygon',
       coordinates: [[[-77, -12], [-76, -12], [-76, -11], [-77, -12]]],
@@ -86,9 +90,7 @@ describe('ConsultaPage', () => {
     await pulsar('Dibujar una zona');
     await tocar([-12, -77], [-11, -76], [-12, -76], [-11, -77]);
     await pulsar('Consultar esta zona');
-    http
-      .expectOne('/api/v1/consultas')
-      .flush({ detail: 'Las líneas de la zona se cruzan.' }, { status: 422, statusText: 'x' });
+    avisos().flush({ detail: 'Las líneas de la zona se cruzan.' }, { status: 422, statusText: 'x' });
     await f.whenStable();
     expect(texto()).toContain('se cruzan');
 
@@ -101,7 +103,7 @@ describe('ConsultaPage', () => {
 
   it('cambiar de lugar cancela la consulta y borra el anterior', async () => {
     await tocar([-12, -77]);
-    const r = http.expectOne('/api/v1/consultas');
+    const r = avisos();
     expect(texto()).toContain('Consultando');
     await cambiar();
     expect(r.cancelled).toBe(true);
@@ -130,7 +132,7 @@ describe('ConsultaPage', () => {
 
   it('consulta las coordenadas escritas y acerca el mapa', async () => {
     await escribir('-12.0464, -77.0428', 'Consultar');
-    const r = http.expectOne('/api/v1/consultas');
+    const r = avisos();
     expect(r.request.body.geometria.coordinates).toEqual([-77.0428, -12.0464]);
     expect(mapa.punto()?.acercar).toBe(true);
     r.flush(RESPUESTA);
@@ -146,23 +148,45 @@ describe('ConsultaPage', () => {
     await pulsar('Dibujar una zona');
     for (const c of ['-12, -77', '-12, -76', '-11, -76']) expect((await escribir(c, 'Agregar esquina')).value).toBe('');
     await pulsar('Consultar esta zona');
-    http.expectOne('/api/v1/consultas').flush(RESPUESTA);
+    avisos().flush(RESPUESTA);
     expect(document.activeElement?.textContent).toBe('Zona dibujada');
     await cambiar();
     expect(document.activeElement?.textContent).toContain('¿Hay peligro');
     expect(mapa.vertices().length).toBe(0);
   });
 
+  it('muestra los avisos sin esperar al terreno y reintenta solo el terreno', async () => {
+    await tocar([-12, -77]);
+    const lento = http.expectOne(pedido('terreno'));
+    avisos().flush(RESPUESTA);
+    await f.whenStable();
+    expect(texto()).toContain('Referencial');
+    expect(texto()).toContain('Buscando lugares peligrosos');
+
+    lento.flush(null, { status: 504, statusText: 'x' });
+    await f.whenStable();
+    expect(texto()).toContain('No se pudo consultar: lugares peligrosos cerca y cómo es el terreno. No significa que no haya peligro');
+
+    const botones = [...(f.nativeElement as HTMLElement).querySelectorAll('button')].filter((b) => b.textContent?.includes('Volver a intentar'));
+    botones.at(-1)!.click();
+    await f.whenStable();
+    http.expectNone(pedido('aviso'));
+    expect(texto()).toContain('Referencial');
+    http.expectOne(pedido('terreno')).flush(RESPUESTA);
+    await f.whenStable();
+    expect(texto()).not.toContain('Buscando lugares peligrosos');
+  });
+
   it('vuelve a intentar la misma consulta', async () => {
     await tocar([-12, -77]);
     http.expectNone('/api/v1/clima');
-    http.expectOne('/api/v1/consultas').flush(RESPUESTA);
+    avisos().flush(RESPUESTA);
     await f.whenStable();
     http.expectOne('/api/v1/clima').flush(null, { status: 503, statusText: 'x' });
     await f.whenStable();
     expect(texto()).toContain('Referencial');
     await pulsar('Volver a intentar');
-    const r = http.expectOne('/api/v1/consultas');
+    const r = avisos();
     expect(r.request.body.geometria.coordinates).toEqual([-77, -12]);
     r.flush(RESPUESTA);
   });
@@ -171,13 +195,13 @@ describe('ConsultaPage', () => {
     const titulo = () => (f.nativeElement as HTMLElement).querySelector('h1')?.parentElement?.textContent?.trim();
     await tocar([-12, -77]);
     const lugar = { distrito: 'Contumazá', provincia: 'Contumazá', departamento: 'Cajamarca', otros: false };
-    http.expectOne('/api/v1/consultas').flush({ ...RESPUESTA, lugar });
+    avisos().flush({ ...RESPUESTA, lugar });
     await f.whenStable();
     expect(titulo()).toBe('ContumazáContumazá, Cajamarca');
 
     await pulsar('Volver a intentar');
     expect(titulo()).toBe('Lugar marcado');
-    http.expectOne('/api/v1/consultas').flush({ ...RESPUESTA, lugar: { ...lugar, provincia: 'Cajamarca', otros: true } });
+    avisos().flush({ ...RESPUESTA, lugar: { ...lugar, provincia: 'Cajamarca', otros: true } });
     await f.whenStable();
     expect(titulo()).toBe('Contumazá y otrosCajamarca');
   });

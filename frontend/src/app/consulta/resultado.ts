@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
-import { ConsultaRespuesta, Geometria, ResultadoCapa } from '../core/consulta.models';
+import { ConsultaRespuesta, Geometria, ResultadoCapa, Terreno } from '../core/consulta.models';
 import { ClimaTarjeta } from './clima';
 import { Consejos } from './consejos';
 import { Escena } from './escena';
@@ -25,7 +25,9 @@ export class Resultado {
   readonly respuesta = input.required<ConsultaRespuesta>();
   /** Sin geometría no se muestra el clima. */
   readonly geometria = input<Geometria | null>(null);
+  readonly terreno = input.required<Terreno>();
   readonly reintentar = output<void>();
+  readonly reintentarTerreno = output<void>();
 
   protected readonly colores = COLORES;
   protected readonly escala: readonly { nivel: Nivel; palabra: string }[] = [
@@ -73,21 +75,25 @@ export class Resultado {
     return capa?.estado === 'desactualizado' && capa.obtenidoEn ? this.hora(capa.obtenidoEn) : '';
   });
 
-  private readonly terreno = computed(() => this.respuesta().resultados.filter((r) => r.tipo === 'terreno'));
-  protected readonly conLugares = computed(() => this.terreno().filter((r) => r.lugares.length));
+  private readonly capasTerreno = computed(() => {
+    const t = this.terreno();
+    return typeof t === 'string' ? [] : t;
+  });
+  protected readonly conLugares = computed(() => this.capasTerreno().filter((r) => r.lugares.length));
   protected readonly demasTerreno = computed(() =>
-    this.terreno().filter((r) => !r.lugares.length && r.estado !== 'no_disponible'),
+    this.capasTerreno().filter((r) => !r.lugares.length && r.estado !== 'no_disponible'),
   );
-  protected readonly caidas = computed(() =>
-    this.terreno()
+  protected readonly caidas = computed(() => {
+    if (this.terreno() === 'error') return 'lugares peligrosos cerca y cómo es el terreno';
+    return this.capasTerreno()
       .filter((r) => r.estado === 'no_disponible')
-      .map((r) => r.nombre.toLowerCase())
-      .join('; '),
-  );
+      .map((r) => r.nombre[0].toLowerCase() + r.nombre.slice(1))
+      .join('; ');
+  });
 
   protected readonly fuentes = computed(() =>
-    this.respuesta()
-      .resultados.filter((r) => r.estado !== 'no_disponible')
+    [...this.respuesta().resultados, ...this.capasTerreno()]
+      .filter((r) => r.estado !== 'no_disponible')
       .map((r) => `${r.nombre}: ${r.fuente}${r.fechaDato ? `, ${this.fechaCorta(r.fechaDato)}` : ', fecha no informada'}`),
   );
 

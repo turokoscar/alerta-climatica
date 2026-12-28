@@ -6,7 +6,8 @@ namespace AlertaFen.Application.Consultas;
 
 /// <param name="Geometria">Punto o polígono GeoJSON, en longitud y latitud.</param>
 /// <param name="PrecisionMetros">Radio de error del GPS, si se usó.</param>
-public sealed record ConsultaPeticion(Geometry? Geometria, double? PrecisionMetros);
+/// <param name="Tipo">Limita la consulta a los avisos o al terreno. Permite mostrar los avisos sin esperar a las fuentes lentas.</param>
+public sealed record ConsultaPeticion(Geometry? Geometria, double? PrecisionMetros, TipoCapa? Tipo = null);
 
 public sealed record ConsultaRespuesta(
     DateTimeOffset ConsultadoEn, string Advertencia, Lugar? Lugar, IReadOnlyList<ResultadoDto> Resultados);

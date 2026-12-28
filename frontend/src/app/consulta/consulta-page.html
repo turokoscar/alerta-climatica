@@ -118,7 +118,7 @@
             </section>
           }
           @if (respuesta(); as r) {
-            <app-resultado [respuesta]="r" [geometria]="geometria()" (reintentar)="reintentar()" />
+            <app-resultado [respuesta]="r" [terreno]="terreno()" [geometria]="geometria()" (reintentar)="reintentar()" (reintentarTerreno)="consultarTerreno()" />
           }
 
           <p class="mt-4 text-sm text-suave">Ante una emergencia, sigue las indicaciones de INDECI y de tu municipalidad. Alerta FEN es un proyecto universitario, no oficial.</p>

@@ -91,6 +91,32 @@ public sealed class ConsultasApiTests(WebApplicationFactory<Program> fabrica) : 
     }
 
     [Fact]
+    public async Task Los_avisos_no_esperan_ni_consultan_al_terreno()
+    {
+        var terreno = new FuenteFalsa(CatalogoCapas.InundacionFluvial, () => throw new InvalidOperationException("no debía consultarse"));
+        var consultada = false;
+        var aviso = new FuenteFalsa(CatalogoCapas.Lluvia24h, () =>
+        {
+            consultada = true;
+            return ResultadoCapa.NoDisponible(CatalogoCapas.Lluvia24h);
+        });
+        var c = Cliente(new(true, 0), terreno, aviso);
+
+        async Task<List<string?>> Tipos(string tipo)
+        {
+            var r = await c.PostAsJsonAsync("/api/v1/consultas", new { geometria = Punto, tipo });
+            var json = await r.Content.ReadFromJsonAsync<JsonElement>();
+            return [.. json.GetProperty("resultados").EnumerateArray().Select(x => x.GetProperty("tipo").GetString())];
+        }
+
+        Assert.Equal(["aviso", "aviso"], await Tipos("aviso"));
+        Assert.True(consultada);
+        consultada = false;
+        Assert.Equal(["terreno", "terreno", "terreno"], await Tipos("terreno"));
+        Assert.False(consultada);
+    }
+
+    [Fact]
     public async Task Rechaza_un_lugar_fuera_del_Peru()
     {
         var (estado, json) = await Enviar(Cliente(new(false, 0)), Punto);
