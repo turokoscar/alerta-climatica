@@ -1,0 +1,20 @@
+# Solo para desarrollo local: el puerto escucha únicamente en 127.0.0.1.
+name: alerta-fen
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: alerta_fen
+      POSTGRES_USER: alerta_fen
+      POSTGRES_PASSWORD: solo_desarrollo_local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U alerta_fen -d alerta_fen"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  datos:

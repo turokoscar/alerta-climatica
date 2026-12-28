@@ -1,0 +1,44 @@
+# Alerta FEN
+
+Aplicación web para que cualquier poblador del Perú consulte si hay avisos de lluvia o huaicos en su zona y qué tan peligroso es el terreno. **Proyecto universitario, no oficial.**
+
+Las decisiones y el plan están en el ADR (`ADR API de peligros e información hidrometeorológica/`).
+
+## Requisitos
+
+.NET SDK 10, Node 24.15 o superior (`nvm use` dentro de `frontend/`) y Docker.
+
+## Puesta en marcha
+
+```bash
+./scripts/preparar-bd.sh                                  # PostGIS y límite del Perú (una vez)
+cd backend && dotnet run --project src/AlertaFen.Api      # http://localhost:5080
+cd frontend && npm install && npm start                   # http://localhost:4200
+```
+
+En la primera carga, EF Core muestra un `fail` sobre `__EFMigrationsHistory`: la tabla aún no existe y es normal.
+
+## Backend: arquitectura en capas
+
+| Capa | Contiene | Depende de |
+| --- | --- | --- |
+| `AlertaFen.Domain` | Capas de peligro, estados y sus reglas | Solo NetTopologySuite |
+| `AlertaFen.Application` | Casos de uso, validaciones e interfaces | Domain |
+| `AlertaFen.Infrastructure` | EF Core, PostGIS y adaptadores de las fuentes | Application |
+| `AlertaFen.Api` | Controladores, errores, límite de peticiones, configuración | Application e Infrastructure |
+
+Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrarla en su `DependencyInjection.cs`. Mientras una capa no tenga adaptador, la API la devuelve como `no_disponible`.
+
+## Frontend
+
+- `src/app/core`: modelos, cliente de la API y GPS.
+- `src/app/consulta`: página, mapa y resultado.
+
+## Pruebas
+
+```bash
+cd backend && dotnet test
+cd frontend && npm test -- --watch=false
+```
+
+La contraseña de `docker-compose.yml` es solo para desarrollo local. En el servidor se usa la variable `ConnectionStrings__AlertaFen`.

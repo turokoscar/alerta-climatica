@@ -1,0 +1,28 @@
+export type EstadoDato = 'ok' | 'desactualizado' | 'sin_dato' | 'no_disponible';
+
+export interface Punto {
+  lat: number;
+  lon: number;
+  /** Radio de error del GPS; ausente si el punto se marcó en el mapa. */
+  precisionMetros?: number;
+}
+
+export interface ResultadoCapa {
+  tema: string;
+  nombre: string;
+  tipo: 'aviso' | 'terreno';
+  fuente: string;
+  escala: string | null;
+  estado: EstadoDato;
+  motivo: string | null;
+  niveles: { codigo: number; etiqueta: string }[];
+  fechaDato: string | null;
+  obtenidoEn: string | null;
+  completo: boolean;
+}
+
+export interface ConsultaRespuesta {
+  consultadoEn: string;
+  advertencia: string;
+  resultados: ResultadoCapa[];
+}

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AlertaFen.Api/AlertaFen.Api.csproj" />
+    <Project Path="src/AlertaFen.Application/AlertaFen.Application.csproj" />
+    <Project Path="src/AlertaFen.Domain/AlertaFen.Domain.csproj" />
+    <Project Path="src/AlertaFen.Infrastructure/AlertaFen.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AlertaFen.Tests/AlertaFen.Tests.csproj" />
+  </Folder>
+</Solution>

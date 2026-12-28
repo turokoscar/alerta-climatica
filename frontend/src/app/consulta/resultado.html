@@ -1,0 +1,20 @@
+@for (bloque of bloques(); track bloque.titulo) {
+  <section class="mt-5">
+    <h2 class="text-lg font-semibold">{{ bloque.titulo }}</h2>
+    <ul class="mt-2 space-y-2">
+      @for (r of bloque.items; track r.tema) {
+        <li class="rounded-lg border border-slate-300 p-3">
+          <p class="font-medium">{{ r.nombre }}</p>
+          <p>{{ texto(r) }}</p>
+          @if (!r.completo && r.estado !== 'no_disponible') {
+            <p class="text-sm">Resultado incompleto: prueba con un área más pequeña.</p>
+          }
+          <p class="text-sm text-slate-600">
+            {{ r.fuente }}@if (r.escala) { · Escala {{ r.escala }} }@if (fecha(r)) { · {{ fecha(r) }} }
+          </p>
+        </li>
+      }
+    </ul>
+  </section>
+}
+<p class="mt-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-950">{{ respuesta().advertencia }}</p>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consulta de peligros en Perú (prototipo)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+ html,body{margin:0;height:100%;font:14px/1.45 system-ui,sans-serif;color:#1c2430}
+ #app{display:flex;height:100%}
+ #panel{width:360px;overflow:auto;padding:16px;box-sizing:border-box;border-right:1px solid #ddd}
+ #map{flex:1}
+ h1{font-size:18px;margin:0 0 10px}
+ button,input{font:inherit;padding:6px 10px;margin:0 4px 6px 0}
+ button{cursor:pointer;border:1px solid #9aa5b1;background:#fff;border-radius:6px}
+ button.on{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+ #coord{flex:1;min-width:0;border:1px solid #9aa5b1;border-radius:6px}
+ #bIr{margin-right:0}
+ .card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:10px 0}
+ .tag{display:inline-block;padding:2px 10px;border-radius:12px;margin:4px 4px 0 0;font-weight:600}
+ small{color:#5b6673}
+ .fila{display:flex;gap:6px;flex-wrap:wrap}
+ h2{font-size:13px;margin:14px 0 6px;text-transform:uppercase;color:#5b6673}
+ .ley{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 8px}
+ .ley span{display:flex;align-items:center;gap:4px}
+ .ley img{width:14px;height:14px}
+ #cursor{font-size:12px;color:#5b6673}
+ input[type=range]{width:100%;padding:0;margin:0;border:0}
+ .fila button{margin:0 0 6px}
+ @media(max-width:700px){#app{flex-direction:column}#panel{width:100%;height:55%;border:0}#map{height:45%;flex:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="panel">
+  <h1>Consulta de peligros (prototipo)</h1>
+  <p id="aviso" role="alert" hidden style="background:#fff3b0;padding:8px;border-radius:6px"></p>
+  <h2>1. Elige dónde</h2>
+  <div class="fila"><input id="coord" value="-4.583529, -81.185411" aria-label="latitud, longitud"><button id="bIr">Consultar</button></div>
+  <div class="fila"><button id="bPunto" class="on">Marcar punto</button><button id="bPoli">Dibujar área</button><button id="bGps">Mi ubicación</button></div>
+  <p id="ayuda"></p>
+  <div class="fila"><button id="bCerrar" hidden>Consultar área</button><button id="bDeshacer" hidden>Deshacer vértice</button><button id="bLimpiar">Limpiar</button></div>
+  <div id="cursor"></div>
+  <h2>2. Pintar peligros en el mapa</h2>
+  <label><input type="checkbox" id="vInun" style="width:auto"> Inundación fluvial</label><div id="lInun" class="ley" hidden></div>
+  <label style="display:block"><input type="checkbox" id="vMasa" style="width:auto"> Movimientos en masa</label><div id="lMasa" class="ley" hidden></div>
+  <label>Transparencia<input type="range" id="opa" min="10" max="90" value="50"></label>
+  <h2>3. Resultado</h2>
+  <button id="bCopiar" hidden>Copiar resultado</button>
+  <div id="res" aria-live="polite"></div>
+  <p><small>Mapas regionales de INGEMMET. Sirven de referencia, no evalúan una vivienda ni el agua de lluvia que se empoza en la ciudad. "Bajo" o "sin dato" no significa que no haya peligro. Ante una alerta, sigue a INDECI y a tu municipalidad.</small></p>
+ </div>
+ <div id="map"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const BASE = 'https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/';
+const CAPAS = [
+  {nombre:'Susceptibilidad a inundación fluvial', escala:'Escala 1:1 000 000 (crecida de ríos)',
+   url:BASE+'SERV_SUSCEPTIBILIDAD_INUNDACION_FLUVIAL_MIL1/MapServer/0/query',
+   niveles:{2:'Bajo',3:'Medio',4:'Alto'}},
+  {nombre:'Susceptibilidad a movimientos en masa (huaicos, derrumbes)', escala:'Mapa regional',
+   url:BASE+'SERV_SUSCEPTIBLE_MOV_MASA_REGIONAL/MapServer/1/query',
+   niveles:{1:'Muy baja',2:'Baja',3:'Media',4:'Alta',5:'Muy alta'}}
+];
+const COLOR = {'Muy baja':'#d9f0d3','Bajo':'#fff3b0','Baja':'#fff3b0','Medio':'#ffc46b','Media':'#ffc46b','Alto':'#f5846f','Alta':'#f5846f','Muy alta':'#d7564a'};
+
+const $ = id => document.getElementById(id);
+const map = L.map('map').setView([-4.583529,-81.185411], 15);
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const esri = (nombre, extra) => L.tileLayer(ESRI+nombre+'/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Mapa: Esri · Peligros: INGEMMET', ...extra});
+const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+  {maxNativeZoom:17, maxZoom:19, attribution:'© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA) · Peligros: INGEMMET'}).addTo(map);
+const calles = esri('World_Street_Map'), satelite = esri('World_Imagery');
+const hibrido = L.layerGroup([esri('World_Imagery'), esri('Reference/World_Transportation',{zIndex:2}), esri('Reference/World_Boundaries_and_Places',{zIndex:3})]);
+const topoEsri = esri('World_Topo_Map'), relieve = esri('World_Shaded_Relief',{maxNativeZoom:13});
+L.control.layers({'Topográfica (curvas de nivel)':topo, 'Calles':calles, 'Satélite con calles':hibrido,
+  'Satélite':satelite, 'Topográfica Esri':topoEsri, 'Relieve':relieve}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+
+function avisar(texto){ $('aviso').textContent=texto; $('aviso').hidden=false; }
+document.addEventListener('securitypolicyviolation', ()=>avisar('Esta vista previa bloquea el mapa y las consultas. Descarga el archivo y ábrelo con Chrome o Edge.'));
+[topo,calles,satelite,topoEsri,relieve,...hibrido.getLayers()].forEach(c=>{
+  c.on('tileerror', ()=>avisar('No carga este mapa. Prueba otra vista o revisa tu conexión, VPN o bloqueador.'));
+  c.on('tileload', ()=>{ $('aviso').hidden=true; });
+});
+map.on('baselayerchange', ()=>{ $('aviso').hidden=true; });
+
+// Capas de peligro: imagen generada por INGEMMET para cada cuadro del mapa
+const Peligro = L.TileLayer.extend({
+  getTileUrl(c){
+    const t=this.getTileSize(), crs=L.CRS.EPSG3857;
+    const a=crs.project(this._map.unproject(c.scaleBy(t), c.z));
+    const b=crs.project(this._map.unproject(c.add([1,1]).scaleBy(t), c.z));
+    return this.options.servicio+'/export?bbox='+[a.x,b.y,b.x,a.y].join(',')+
+      '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:'+this.options.capa+'&f=image';
+  }
+});
+[['vInun','lInun','SERV_SUSCEPTIBILIDAD_INUNDACION_FLUVIAL_MIL1/MapServer',0],
+ ['vMasa','lMasa','SERV_SUSCEPTIBLE_MOV_MASA_REGIONAL/MapServer',1]].forEach(([chk,ley,ruta,capa])=>{
+  const servicio=BASE+ruta, lamina=new Peligro('', {servicio, capa, opacity:0.5, zIndex:10, maxZoom:19});
+  lamina.on('tileerror', ()=>avisar('INGEMMET no devolvió la capa de colores. Intenta de nuevo en un momento.'));
+  let leyendaLista=false;
+  $(chk).onchange = async ()=>{
+    const on=$(chk).checked; $(ley).hidden=!on;
+    on ? lamina.addTo(map) : lamina.remove();
+    if(!on || leyendaLista) return;
+    try{
+      const d=await pedir(servicio+'/legend', {f:'json'});
+      d.layers.find(l=>l.layerId===capa).legend.forEach(i=>{
+        const item=el('span'), img=el('img'); img.alt=''; img.src='data:'+i.contentType+';base64,'+i.imageData;
+        item.append(img, i.label||'Sin etiqueta'); $(ley).append(item);
+      });
+      leyendaLista=true;
+    }catch(e){ $(ley).textContent='No se pudo cargar la leyenda.'; }
+  };
+  $('opa').addEventListener('input', ()=>lamina.setOpacity($('opa').value/100));
+});
+const dibujo = L.layerGroup().addTo(map);
+let modo = 'punto', vertices = [], turno = 0;
+
+function el(tag, texto, clase){const e=document.createElement(tag); if(texto) e.textContent=texto; if(clase) e.className=clase; return e;}
+
+function cambiarModo(m){
+  modo = m; limpiar();
+  $('bPunto').classList.toggle('on', m==='punto');
+  $('bPoli').classList.toggle('on', m==='poli');
+  $('ayuda').textContent = m==='punto' ? 'Haz clic en el mapa. También puedes arrastrar el marcador.'
+    : 'Haz clic para marcar al menos 3 vértices y pulsa "Consultar área".';
+}
+function limpiar(){turno++; vertices=[]; dibujo.clearLayers(); $('res').replaceChildren(); $('bCerrar').hidden=$('bDeshacer').hidden=$('bCopiar').hidden=true;}
+
+// Respaldo si el navegador bloquea la petición directa (CORS)
+function jsonp(url){
+  return new Promise((ok,mal)=>{
+    const nombre='cb'+Math.random().toString(36).slice(2), s=document.createElement('script');
+    const fin=()=>{clearTimeout(t); delete window[nombre]; s.remove();};
+    const t=setTimeout(()=>{fin(); mal(new Error('El servicio no respondió'));},20000);
+    window[nombre]=d=>{fin(); ok(d);};
+    s.onerror=()=>{fin(); mal(new Error('No se pudo conectar con el servicio'));};
+    s.src=url+'&callback='+nombre; document.head.appendChild(s);
+  });
+}
+async function pedir(url, params){
+  const q = new URLSearchParams(params).toString();
+  let d;
+  try{
+    const r = await fetch(url+'?'+q, {signal:AbortSignal.timeout(20000)});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    d = await r.json();
+  }catch(e){ d = await jsonp(url+'?'+q); }
+  if(d.error) throw new Error(d.error.message || 'Error del servicio');
+  return d;
+}
+
+async function consultar(geometry, geometryType){
+  const mio = ++turno;
+  $('bCopiar').hidden=true;
+  $('res').replaceChildren(el('p','Consultando…'));
+  const tarjetas = await Promise.all(CAPAS.map(async c=>{
+    const card = el('div',null,'card');
+    card.append(el('strong',c.nombre));
+    try{
+      const d = await pedir(c.url, {geometry, geometryType, inSR:4326, spatialRel:'esriSpatialRelIntersects',
+        outFields:'GRIDCODE', returnGeometry:false, f:'json'});
+      const codigos = [...new Set(d.features.map(f=>f.attributes.GRIDCODE))].sort((a,b)=>b-a);
+      const caja = el('div');
+      if(!codigos.length) caja.textContent='Sin dato en esta capa para el área consultada.';
+      codigos.forEach(k=>{const n=c.niveles[k]||('Código '+k); const t=el('span',n,'tag'); t.style.background=COLOR[n]||'#e4e7eb'; caja.append(t);});
+      card.append(caja);
+      if(d.exceededTransferLimit) card.append(el('div','Resultado incompleto: reduce el polígono.'));
+    }catch(e){ card.append(el('div','No se pudo consultar: '+e.message)); }
+    card.append(el('small','INGEMMET · '+c.escala));
+    return card;
+  }));
+  if(mio!==turno) return;
+  const cuando = el('small','Consultado: '+new Date().toLocaleString('es-PE'));
+  $('res').replaceChildren(...tarjetas, cuando);
+  $('bCopiar').hidden=false; $('bCopiar').textContent='Copiar resultado';
+}
+
+function consultarPunto(lat,lon){
+  dibujo.clearLayers();
+  const m=L.marker([lat,lon],{draggable:true, title:'Arrastra para consultar otro punto',
+    icon:L.divIcon({className:'', iconSize:[20,20], iconAnchor:[10,10],
+      html:'<div style="width:14px;height:14px;border-radius:50%;background:#1f5fbf;border:3px solid #fff;box-shadow:0 0 4px #000"></div>'})}).addTo(dibujo);
+  m.on('dragend', ()=>{const q=m.getLatLng().wrap(); $('coord').value=q.lat.toFixed(6)+', '+q.lng.toFixed(6); consultarPunto(q.lat,q.lng);});
+  consultar(lon+','+lat, 'esriGeometryPoint');
+}
+
+function redibujar(){
+  turno++; $('res').replaceChildren(); $('bCopiar').hidden=true; dibujo.clearLayers();
+  vertices.forEach(v=>L.circleMarker(v,{radius:4,color:'#1f5fbf'}).addTo(dibujo));
+  if(vertices.length>1) (vertices.length>2 ? L.polygon(vertices) : L.polyline(vertices)).addTo(dibujo);
+  $('bCerrar').hidden = vertices.length<3;
+  $('bDeshacer').hidden = !vertices.length;
+}
+map.on('click', ev=>{
+  const {lat,lng} = ev.latlng.wrap();
+  if(modo==='punto'){ $('coord').value=lat.toFixed(6)+', '+lng.toFixed(6); consultarPunto(lat,lng); return; }
+  vertices.push([lat,lng]); redibujar();
+});
+map.on('mousemove', ev=>{const q=ev.latlng.wrap(); $('cursor').textContent='Cursor: '+q.lat.toFixed(5)+', '+q.lng.toFixed(5);});
+$('bDeshacer').onclick = ()=>{vertices.pop(); redibujar();};
+$('coord').addEventListener('keydown', e=>{ if(e.key==='Enter') $('bIr').click(); });
+$('bGps').onclick = ()=>{
+  if(!navigator.geolocation) return avisar('Este navegador no permite obtener tu ubicación.');
+  navigator.geolocation.getCurrentPosition(
+    p=>{$('coord').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6); $('bIr').click();},
+    ()=>avisar('No se pudo obtener tu ubicación. Revisa el permiso del navegador.'), {enableHighAccuracy:true, timeout:15000});
+};
+$('bCopiar').onclick = async ()=>{
+  const lineas=[...$('res').querySelectorAll('.card')].map(c=>[...c.children].map(x=>x.tagName==='DIV'?[...x.children].map(t=>t.textContent).join(', ')||x.textContent:x.textContent).join(' | '));
+  const donde = modo==='punto' ? 'Punto: '+$('coord').value : 'Área: '+vertices.map(v=>v.map(n=>n.toFixed(6)).join(' ')).join('; ');
+  try{ await navigator.clipboard.writeText([donde,...lineas,$('res').lastChild.textContent].join('\n')); $('bCopiar').textContent='Copiado'; }
+  catch(e){ avisar('No se pudo copiar. Selecciona el texto y cópialo a mano.'); }
+};
+$('bCerrar').onclick = ()=>{
+  const anillo = vertices.map(([la,lo])=>[lo,la]);
+  anillo.push(anillo[0]);
+  // ArcGIS espera el anillo exterior en sentido horario
+  let area=0; for(let i=0;i<anillo.length-1;i++) area+=(anillo[i+1][0]-anillo[i][0])*(anillo[i+1][1]+anillo[i][1]);
+  if(area<0) anillo.reverse();
+  consultar(JSON.stringify({rings:[anillo],spatialReference:{wkid:4326}}), 'esriGeometryPolygon');
+};
+$('bIr').onclick = ()=>{
+  const p = $('coord').value.split(',').map(s=>Number(s.trim()));
+  if(p.length!==2 || !p.every(Number.isFinite) || p[0]<-18.5 || p[0]>0.1 || p[1]<-81.5 || p[1]>-68.5){
+    $('res').replaceChildren(el('p','Escribe latitud, longitud dentro del Perú. Ejemplo: -4.583529, -81.185411')); return;
+  }
+  cambiarModo('punto'); map.setView(p, 15); consultarPunto(p[0],p[1]);
+};
+$('bPunto').onclick = ()=>cambiarModo('punto');
+$('bPoli').onclick = ()=>cambiarModo('poli');
+$('bLimpiar').onclick = limpiar;
+cambiarModo('punto');
+</script>
+</body>
+</html>
