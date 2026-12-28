@@ -1,5 +1,7 @@
 # Despliegue en el VPS
 
+Dirección pública: **https://alerta-climatica.oscar-pazos.com**
+
 Mismo esquema que los demás proyectos del servidor: Nginx Proxy Manager recibe el tráfico y pone el HTTPS, y el código se envía con `rsync` y se construye en el VPS.
 
 ```
@@ -8,11 +10,11 @@ Navegador ─HTTPS→ Nginx Proxy Manager ─infra_app-net→ alerta-fen-ui ─i
 
 - Todo vive en `~/deploy/alerta-fen`, con su propio compose. No modifica `~/deploy/apps` ni usa el SQL Server.
 - Ningún contenedor publica puertos. La API y la base de datos no son visibles para las otras aplicaciones.
-- Límites de memoria: base de datos 512 MB, API 768 MB, web 64 MB. Al construir se usa más memoria por unos minutos.
+- Límites de memoria: base de datos 512 MB, API 768 MB, web 64 MB. Al construir se usa más memoria por unos minutos, y cargar los distritos ocupa unos 560 MB por unos segundos.
 
 ## Primera vez
 
-1. Crear el registro DNS del subdominio apuntando al VPS.
+1. Crear el registro DNS de `alerta-climatica.oscar-pazos.com` (tipo A) apuntando a la IP del VPS.
 2. Preparar la configuración. Este archivo no se versiona:
    ```bash
    cp despliegue/alerta-fen.env.example despliegue/alerta-fen.env
@@ -20,7 +22,7 @@ Navegador ─HTTPS→ Nginx Proxy Manager ─infra_app-net→ alerta-fen-ui ─i
    ```
 3. Desplegar: `./despliegue/deploy_alerta_fen.sh`
 4. En Nginx Proxy Manager, crear un **Proxy Host**:
-   - Dominio: el subdominio. Scheme `http`, host `alerta-fen-ui`, puerto `80`.
+   - Dominio: `alerta-climatica.oscar-pazos.com`. Scheme `http`, host `alerta-fen-ui`, puerto `80`.
    - Activar *Block Common Exploits*. No activar *Cache Assets*: la web ya define su caché.
    - En SSL: certificado nuevo y *Force SSL*. Sin HTTPS, el navegador no entrega la ubicación GPS.
 

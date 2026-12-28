@@ -44,3 +44,4 @@ ssh -i "$clave_ssh" "$vps" "cd ~/$destino/despliegue && $compose build && $compo
 echo "=== 5. Comprobando ==="
 ssh -i "$clave_ssh" "$vps" "sudo docker exec alerta-fen-ui wget -qO- http://127.0.0.1/api/v1/capas >/dev/null && echo 'Web y API responden.'; cd ~/$destino/despliegue && $compose ps"
 echo "La primera vez: crear el Proxy Host en Nginx Proxy Manager (ver despliegue/README.md)."
+echo "Dirección pública: https://alerta-climatica.oscar-pazos.com"
