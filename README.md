@@ -11,7 +11,7 @@ Las decisiones y el plan están en dos ADR: el de la API (`ADR API de peligros e
 ## Puesta en marcha
 
 ```bash
-./scripts/preparar-bd.sh                                  # PostGIS, tablas y límite del Perú (repetir si hay migraciones nuevas)
+./scripts/preparar-bd.sh                                  # PostGIS, tablas, límite del Perú y distritos (repetir si hay migraciones nuevas)
 cd backend && dotnet run --project src/AlertaFen.Api      # http://localhost:5080
 cd frontend && npm install && npm start                   # http://localhost:4200
 ```

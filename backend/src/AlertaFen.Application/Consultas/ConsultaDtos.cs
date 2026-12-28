@@ -1,3 +1,4 @@
+using AlertaFen.Application.Abstracciones;
 using AlertaFen.Domain.Capas;
 using NetTopologySuite.Geometries;
 
@@ -8,7 +9,7 @@ namespace AlertaFen.Application.Consultas;
 public sealed record ConsultaPeticion(Geometry? Geometria, double? PrecisionMetros);
 
 public sealed record ConsultaRespuesta(
-    DateTimeOffset ConsultadoEn, string Advertencia, IReadOnlyList<ResultadoDto> Resultados);
+    DateTimeOffset ConsultadoEn, string Advertencia, Lugar? Lugar, IReadOnlyList<ResultadoDto> Resultados);
 
 public sealed record ResultadoDto(
     string Tema, string Nombre, TipoCapa Tipo, string Fuente, string? Escala,

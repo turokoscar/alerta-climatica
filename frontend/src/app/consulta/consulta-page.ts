@@ -63,12 +63,20 @@ export class ConsultaPage {
     return 'Marca más esquinas o consulta la zona.';
   });
   protected readonly lugar = computed(() => {
-    if (this.modo() === 'zona') return { nombre: 'Zona dibujada', detalle: '' };
-    const p = this.punto();
+    const zona = this.modo() === 'zona';
+    const precision = this.punto()?.precisionMetros;
     // Sin punto todavía: se está esperando al GPS.
-    if (!p || p.precisionMetros)
-      return { nombre: 'Tu ubicación', detalle: p ? `Con un margen de ${Math.round(p.precisionMetros!)} m` : '' };
-    return { nombre: 'Lugar marcado', detalle: '' };
+    const gps = !zona && (!this.punto() || !!precision);
+    const origen = zona ? 'Zona dibujada' : gps ? 'Tu ubicación' : 'Lugar marcado';
+    const margen = precision ? `margen de ${Math.round(precision)} m` : '';
+
+    const l = this.respuesta()?.lugar;
+    if (!l) return { nombre: origen, detalle: margen && `Con un ${margen}` };
+    const region = l.provincia === l.departamento ? l.departamento : `${l.provincia}, ${l.departamento}`;
+    return {
+      nombre: l.otros ? `${l.distrito} y otros` : l.distrito,
+      detalle: [region, gps && 'tu ubicación', margen].filter(Boolean).join(' · '),
+    };
   });
 
   constructor() {

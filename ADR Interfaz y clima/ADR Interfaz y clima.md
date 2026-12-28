@@ -110,9 +110,15 @@ Las fases 1, 2 y 0 son el mínimo para desplegar; la 4 también, porque fue pedi
 
 ### Fase 3. Nombre del lugar
 
+**Terminada el 28/12/2026.** Acierta en 22 de 22 lugares de control. Decisiones tomadas al construirla:
+
+- El 106 se muestra siempre. Donde la lista no confirma el SAMU, lleva la advertencia y el 116 como alternativa: ocultar un número de emergencia por una lista quizá antigua es más riesgoso.
+- Se restituyen las tildes de los departamentos y de palabras sin duda, como "Martín" o "Río". Otros nombres pueden salir sin tilde.
+- Si no se puede saber el nombre, los avisos se muestran igual.
+
 - Cargar los distritos de SENAMHI (`g_00_02:00_02_004_03_000_000_0000_00_00`) al preparar la base de datos.
 - Agregar `lugar` a la respuesta de `/consultas`: distrito, provincia y departamento, o nulo.
-- Con el departamento conocido, mostrar el SAMU solo donde atiende.
+- Con el departamento conocido, quitar la advertencia del SAMU donde la lista lo confirma.
 - En una zona que toca varios distritos, mostrar el de mayor superficie y "y otros".
 
 Probado el 28/12/2026: 1850 distritos, 12,8 MB comprimidos. Los nombres vienen en mayúsculas y sin tildes. **Por confirmar** si faltan distritos de creación reciente.

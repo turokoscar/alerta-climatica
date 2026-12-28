@@ -12,6 +12,7 @@ public interface IConsultaServicio
 
 public sealed class ConsultaServicio(
     ValidadorLugar validador,
+    ITerritorioRepositorio territorio,
     IEnumerable<IFuenteCapa> fuentes,
     TimeProvider reloj,
     ILogger<ConsultaServicio> log) : IConsultaServicio
@@ -24,11 +25,27 @@ public sealed class ConsultaServicio(
     {
         var geometria = await validador.ValidarAsync(peticion, ct);
 
+        var lugar = await UbicarAsync(geometria, ct);
+
         var porCapa = fuentes.ToDictionary(f => f.CapaId);
         var resultados = await Task.WhenAll(CatalogoCapas.Todas.Select(
             capa => ConsultarCapaAsync(capa, porCapa.GetValueOrDefault(capa.Id), geometria, peticion.PrecisionMetros, ct)));
 
-        return new ConsultaRespuesta(reloj.GetUtcNow(), Advertencia, [.. resultados.Select(ResultadoDto.Desde)]);
+        return new ConsultaRespuesta(reloj.GetUtcNow(), Advertencia, lugar, [.. resultados.Select(ResultadoDto.Desde)]);
+    }
+
+    // Sin el nombre del lugar, los avisos siguen siendo útiles.
+    private async Task<Lugar?> UbicarAsync(Geometry geometria, CancellationToken ct)
+    {
+        try
+        {
+            return await territorio.UbicarAsync(geometria, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning("Falló el nombre del lugar: {Error}", ex.GetType().Name);
+            return null;
+        }
     }
 
     // La falla de una fuente no debe impedir que se muestren las demás.

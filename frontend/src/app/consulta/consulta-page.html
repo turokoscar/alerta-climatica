@@ -1,5 +1,5 @@
 <div class="flex min-h-dvh flex-col md:h-dvh md:flex-row">
-  <main #panel class="md:w-[27rem] md:shrink-0 md:overflow-y-auto">
+  <main #panel class="relative md:w-[27rem] md:shrink-0 md:overflow-y-auto">
     @switch (pantalla()) {
       @case ('inicio') {
         <header class="bg-[#1c9bc4] text-[#06222b]">
@@ -91,7 +91,7 @@
             <button type="button" class="boton-borde mt-3 w-full text-marca" (click)="corregirZona()">Corregir zona</button>
           }
 
-          <p class="sr-only" role="status">{{ cargando() ? 'Consultando' : respuesta() ? 'Resultado listo' : '' }}</p>
+          <p class="sr-only" role="status">{{ cargando() ? 'Consultando' : respuesta() ? 'Resultado listo: ' + lugar().nombre : '' }}</p>
 
           @if (cargando()) {
             <section class="mt-5 overflow-hidden rounded-3xl bg-[#d3e4ea]">

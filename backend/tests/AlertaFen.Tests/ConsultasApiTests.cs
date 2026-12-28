@@ -4,6 +4,7 @@ using System.Text.Json;
 using AlertaFen.Application.Abstracciones;
 using AlertaFen.Application.Avisos;
 using AlertaFen.Domain.Capas;
+using AlertaFen.Infrastructure.Territorio;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,35 @@ public sealed class ConsultasApiTests(WebApplicationFactory<Program> fabrica) : 
         Assert.All(resultados, r => Assert.Equal("no_disponible", r.GetProperty("estado").GetString()));
         Assert.Contains("no significa que no haya peligro", json.GetProperty("advertencia").GetString());
     }
+
+    [Fact]
+    public async Task Incluye_el_nombre_del_lugar_y_su_falla_no_impide_responder()
+    {
+        var c = fabrica.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        {
+            s.Configure<AvisosOpciones>(o => o.IngestaActiva = false);
+            s.RemoveAll<IFuenteCapa>();
+            s.AddSingleton<ITerritorioRepositorio>(new TerritorioFalso(new(true, 0), new("Contumazá", "Contumazá", "Cajamarca", true)));
+        })).CreateClient();
+        var (_, json) = await Enviar(c, Punto);
+        Assert.Equal("Cajamarca", json.GetProperty("lugar").GetProperty("departamento").GetString());
+        Assert.True(json.GetProperty("lugar").GetProperty("otros").GetBoolean());
+
+        var (estado, sinNombre) = await Enviar(Cliente(new(true, 0)), Punto);
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(JsonValueKind.Null, sinNombre.GetProperty("lugar").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("SAN JUAN DE LURIGANCHO", "San Juan de Lurigancho")]
+    [InlineData("LA LIBERTAD", "La Libertad")]
+    [InlineData("QUISQUI (KICHKI)", "Quisqui (Kichki)")]
+    [InlineData("ANCO_HUALLO", "Anco Huallo")]
+    [InlineData("RUPA-RUPA", "Rupa-Rupa")]
+    [InlineData("SAN MARTIN DE PORRES", "San Martín de Porres")]
+    [InlineData("FERREÑAFE", "Ferreñafe")]
+    public void Escribe_los_nombres_en_minusculas(string fuente, string esperado) =>
+        Assert.Equal(esperado, CargadorDistritos.NombrePropio(fuente));
 
     [Fact]
     public async Task La_falla_de_una_fuente_no_afecta_a_las_demas()
@@ -114,9 +144,12 @@ public sealed class ConsultasApiTests(WebApplicationFactory<Program> fabrica) : 
         Assert.Equal(HttpStatusCode.BadRequest, estado);
     }
 
-    private sealed class TerritorioFalso(EvaluacionTerritorio? e) : ITerritorioRepositorio
+    private sealed class TerritorioFalso(EvaluacionTerritorio? e, Lugar? lugar = null) : ITerritorioRepositorio
     {
         public Task<EvaluacionTerritorio?> EvaluarAsync(Geometry g, CancellationToken ct) => Task.FromResult(e);
+        public Task<Lugar?> UbicarAsync(Geometry g, CancellationToken ct) => lugar is null
+            ? throw new InvalidOperationException("sin distritos")
+            : Task.FromResult<Lugar?>(lugar);
     }
 
     private sealed class FuenteFalsa(Capa capa, Func<ResultadoCapa> respuesta) : IFuenteCapa

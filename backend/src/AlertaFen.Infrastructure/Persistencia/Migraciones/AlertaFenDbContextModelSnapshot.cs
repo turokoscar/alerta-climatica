@@ -88,6 +88,45 @@ namespace AlertaFen.Infrastructure.Persistencia.Migraciones
                     b.ToTable("zona_aviso", (string)null);
                 });
 
+            modelBuilder.Entity("AlertaFen.Domain.Territorio.Distrito", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Departamento")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("departamento");
+
+                    b.Property<Geometry>("Geometria")
+                        .IsRequired()
+                        .HasColumnType("geometry(Geometry,4326)")
+                        .HasColumnName("geometria");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Provincia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("provincia");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Geometria");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Geometria"), "gist");
+
+                    b.ToTable("distrito", (string)null);
+                });
+
             modelBuilder.Entity("AlertaFen.Domain.Territorio.LimiteNacional", b =>
                 {
                     b.Property<int>("Id")

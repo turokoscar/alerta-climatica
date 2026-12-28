@@ -44,8 +44,18 @@ export interface ResultadoCapa {
   completo: boolean;
 }
 
+export interface Lugar {
+  distrito: string;
+  provincia: string;
+  departamento: string;
+  /** La zona toca más distritos. */
+  otros: boolean;
+}
+
 export interface ConsultaRespuesta {
   consultadoEn: string;
   advertencia: string;
+  /** Nulo si no se pudo saber el nombre. */
+  lugar: Lugar | null;
   resultados: ResultadoCapa[];
 }

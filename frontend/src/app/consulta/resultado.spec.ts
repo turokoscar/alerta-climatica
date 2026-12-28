@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ResultadoCapa } from '../core/consulta.models';
+import { Lugar, ResultadoCapa } from '../core/consulta.models';
 import { Resultado } from './resultado';
 
 const base: ResultadoCapa = {
@@ -7,9 +7,9 @@ const base: ResultadoCapa = {
   motivo: null, niveles: [{ codigo: 3, etiqueta: 'Nivel 3' }], lugares: [], fechaDato: '2026-12-28', obtenidoEn: null, completo: true,
 };
 
-async function texto(r: Partial<ResultadoCapa>): Promise<string> {
+async function texto(r: Partial<ResultadoCapa>, lugar: Lugar | null = null): Promise<string> {
   const f = TestBed.createComponent(Resultado);
-  f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: 'Aviso legal', resultados: [{ ...base, ...r }] });
+  f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: 'Aviso legal', lugar, resultados: [{ ...base, ...r }] });
   await f.whenStable();
   return (f.nativeElement as HTMLElement).textContent ?? '';
 }
@@ -50,9 +50,19 @@ describe('Resultado', () => {
     expect(await texto({ tipo: 'terreno', estado: 'sin_dato', niveles: [] })).toContain('No significa que no haya peligro');
   });
 
+  it('advierte sobre el SAMU donde no está confirmado', async () => {
+    const lugar = (departamento: string, provincia: string) => ({ distrito: 'X', provincia, departamento, otros: false });
+    const aviso = 'El SAMU no atiende en todas';
+    expect(await texto({}, lugar('Piura', 'Talara'))).not.toContain(aviso);
+    expect(await texto({}, lugar('Lima', 'Huaral'))).not.toContain(aviso);
+    expect(await texto({}, lugar('Lima', 'Lima'))).toContain(aviso);
+    expect(await texto({}, lugar('Cajamarca', 'Contumazá'))).toContain(aviso);
+    expect(await texto({}, null)).toContain(aviso);
+  });
+
   it('ofrece los teléfonos de emergencia', async () => {
     const f = TestBed.createComponent(Resultado);
-    f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', resultados: [base] });
+    f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', lugar: null, resultados: [base] });
     await f.whenStable();
     const enlaces = [...(f.nativeElement as HTMLElement).querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute('href'));
     expect(enlaces).toEqual(['tel:116', 'tel:115', 'tel:105', 'tel:106']);

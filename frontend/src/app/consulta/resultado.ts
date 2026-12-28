@@ -10,6 +10,12 @@ import { COLORES, COLOR_NIVEL, Nivel, resumir } from './resumen';
 
 const LUGARES_VISIBLES = 3;
 
+/** Según la lista nacional de emergencias, que puede ser antigua: fuera de ella el número se muestra con una advertencia. */
+const REGIONES_SAMU = new Set([
+  'Amazonas', 'Áncash', 'Ayacucho', 'Huancavelica', 'Huánuco', 'Junín', 'La Libertad', 'Lambayeque', 'Lima',
+  'Loreto', 'Madre de Dios', 'Pasco', 'Piura', 'Tacna', 'Tumbes', 'Ucayali',
+]);
+
 @Component({
   selector: 'app-resultado',
   imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro],
@@ -41,6 +47,12 @@ export class Resultado {
     { nombre: 'Policía', numero: '105' },
     { nombre: 'SAMU', numero: '106' },
   ];
+
+  protected readonly samuConfirmado = computed(() => {
+    const l = this.respuesta().lugar;
+    // La lista dice "Lima Región", que no incluye a la provincia de Lima.
+    return !!l && !l.otros && REGIONES_SAMU.has(l.departamento) && !(l.departamento === 'Lima' && l.provincia === 'Lima');
+  });
 
   protected readonly resumen = computed(() => resumir(this.respuesta().resultados));
 

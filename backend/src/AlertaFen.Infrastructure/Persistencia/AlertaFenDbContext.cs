@@ -7,6 +7,7 @@ namespace AlertaFen.Infrastructure.Persistencia;
 public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> options) : DbContext(options)
 {
     public DbSet<LimiteNacional> LimiteNacional => Set<LimiteNacional>();
+    public DbSet<Distrito> Distritos => Set<Distrito>();
     public DbSet<EmisionAviso> Emisiones => Set<EmisionAviso>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -19,6 +20,16 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
             e.Property(x => x.Geometria).HasColumnName("geometria").HasColumnType("geometry(Geometry,4326)");
             e.Property(x => x.Fuente).HasColumnName("fuente").HasMaxLength(200);
             e.Property(x => x.CargadoEn).HasColumnName("cargado_en");
+        });
+        b.Entity<Distrito>(e =>
+        {
+            e.ToTable("distrito");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(6);
+            e.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(100);
+            e.Property(x => x.Provincia).HasColumnName("provincia").HasMaxLength(100);
+            e.Property(x => x.Departamento).HasColumnName("departamento").HasMaxLength(100);
+            e.Property(x => x.Geometria).HasColumnName("geometria").HasColumnType("geometry(Geometry,4326)");
+            e.HasIndex(x => x.Geometria).HasMethod("gist");
         });
         b.Entity<EmisionAviso>(e =>
         {

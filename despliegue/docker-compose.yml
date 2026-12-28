@@ -43,11 +43,11 @@ services:
       timeout: 3s
       retries: 30
 
-  # Crea o actualiza las tablas, carga el límite del Perú y termina.
+  # Crea o actualiza las tablas, carga el límite del Perú y los distritos, y termina.
   alerta-fen-preparar:
     <<: *api
     container_name: alerta-fen-preparar
-    command: ["preparar-bd", "/datos/departamentos.geojson"]
+    command: ["preparar-bd", "/datos/departamentos.geojson", "/datos/distritos.geojson"]
     volumes: ["../datos:/datos:ro"]
     depends_on:
       alerta-fen-db: { condition: service_healthy }

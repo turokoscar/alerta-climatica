@@ -38,12 +38,13 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 
-// Uso: dotnet run --project src/AlertaFen.Api -- preparar-bd <departamentos.geojson>
-if (args is ["preparar-bd", var ruta])
+// Uso: dotnet run --project src/AlertaFen.Api -- preparar-bd <departamentos.geojson> <distritos.geojson>
+if (args is ["preparar-bd", var departamentos, var distritos])
 {
     await using var scope = app.Services.CreateAsyncScope();
     var cargador = scope.ServiceProvider.GetRequiredService<CargadorLimiteNacional>();
-    Console.WriteLine(await cargador.EjecutarAsync(ruta, "SENAMHI, límite de departamento", CancellationToken.None));
+    Console.WriteLine(await cargador.EjecutarAsync(departamentos, "SENAMHI, límite de departamento", CancellationToken.None));
+    Console.WriteLine(await scope.ServiceProvider.GetRequiredService<CargadorDistritos>().EjecutarAsync(distritos, CancellationToken.None));
     return;
 }
 

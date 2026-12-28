@@ -14,4 +14,16 @@ public sealed class TerritorioRepositorio(AlertaFenDbContext db) : ITerritorioRe
                    ST_Area({geometria}::geography) / 1000000.0 AS "AreaKm2"
             FROM limite_nacional
             """).SingleOrDefaultAsync(ct);
+
+    // Los límites vecinos no encajan al milímetro: se ignora el distrito que ocupa menos del 1 % de la zona.
+    public async Task<Lugar?> UbicarAsync(Geometry geometria, CancellationToken ct) =>
+        await db.Database.SqlQuery<Lugar>($"""
+            SELECT nombre AS "Distrito", provincia AS "Provincia", departamento AS "Departamento",
+                   ST_Dimension({geometria}) = 2 AND count(*) OVER () > 1 AS "Otros"
+            FROM (SELECT *, ST_Area(ST_Intersection(geometria, {geometria})) AS area
+                  FROM distrito WHERE ST_Intersects(geometria, {geometria})) d
+            WHERE area >= 0.01 * ST_Area({geometria})
+            ORDER BY area DESC, id
+            LIMIT 1
+            """).SingleOrDefaultAsync(ct);
 }

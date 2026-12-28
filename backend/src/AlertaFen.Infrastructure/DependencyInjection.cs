@@ -26,6 +26,7 @@ public static class DependencyInjection
             o.UseNpgsql(config.GetConnectionString("AlertaFen"), n => n.UseNetTopologySuite()));
         services.AddScoped<ITerritorioRepositorio, TerritorioRepositorio>();
         services.AddScoped<CargadorLimiteNacional>();
+        services.AddScoped<CargadorDistritos>();
 
         services.AddIngemmet(config);
         services.AddSenamhi(config);

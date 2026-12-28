@@ -110,6 +110,7 @@ public sealed class ClimaTests(WebApplicationFactory<Program> fabrica) : IClassF
     {
         public Task<EvaluacionTerritorio?> EvaluarAsync(Geometry g, CancellationToken ct) =>
             Task.FromResult<EvaluacionTerritorio?>(new(dentro, 1));
+        public Task<Lugar?> UbicarAsync(Geometry g, CancellationToken ct) => Task.FromResult<Lugar?>(null);
     }
 
     private sealed class Servidor : HttpMessageHandler

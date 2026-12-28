@@ -15,7 +15,7 @@ class MapaFalso {
   readonly marcado = output<Coordenada>();
 }
 
-const RESPUESTA = { consultadoEn: '', advertencia: 'Referencial', resultados: [] };
+const RESPUESTA = { consultadoEn: '', advertencia: 'Referencial', lugar: null, resultados: [] };
 
 describe('ConsultaPage', () => {
   let f: ComponentFixture<ConsultaPage>;
@@ -165,6 +165,21 @@ describe('ConsultaPage', () => {
     const r = http.expectOne('/api/v1/consultas');
     expect(r.request.body.geometria.coordinates).toEqual([-77, -12]);
     r.flush(RESPUESTA);
+  });
+
+  it('nombra el lugar consultado', async () => {
+    const titulo = () => (f.nativeElement as HTMLElement).querySelector('h1')?.parentElement?.textContent?.trim();
+    await tocar([-12, -77]);
+    const lugar = { distrito: 'Contumazá', provincia: 'Contumazá', departamento: 'Cajamarca', otros: false };
+    http.expectOne('/api/v1/consultas').flush({ ...RESPUESTA, lugar });
+    await f.whenStable();
+    expect(titulo()).toBe('ContumazáContumazá, Cajamarca');
+
+    await pulsar('Volver a intentar');
+    expect(titulo()).toBe('Lugar marcado');
+    http.expectOne('/api/v1/consultas').flush({ ...RESPUESTA, lugar: { ...lugar, provincia: 'Cajamarca', otros: true } });
+    await f.whenStable();
+    expect(titulo()).toBe('Contumazá y otrosCajamarca');
   });
 
   it('ignora un GPS que llega tarde', async () => {

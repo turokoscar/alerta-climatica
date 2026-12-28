@@ -84,7 +84,9 @@
       </a>
     }
   </div>
-  <p class="mt-3 text-sm leading-snug">El SAMU no atiende en todas las regiones. Si no responde, llama al 116.</p>
+  @if (!samuConfirmado()) {
+    <p class="mt-3 text-sm leading-snug">El SAMU no atiende en todas las regiones. Si no responde, llama al 116.</p>
+  }
 </section>
 
 @if (geometria(); as g) {
