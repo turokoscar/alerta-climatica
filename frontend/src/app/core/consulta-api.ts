@@ -1,28 +1,29 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ConsultaRespuesta, Coordenada, Punto } from './consulta.models';
+import { Clima, ConsultaRespuesta, Coordenada, Geometria } from './consulta.models';
 
 @Injectable({ providedIn: 'root' })
 export class ConsultaApi {
   private readonly http = inject(HttpClient);
 
   /** Las coordenadas van en el cuerpo, nunca en la URL. */
-  consultarPunto(p: Punto): Observable<ConsultaRespuesta> {
-    return this.http.post<ConsultaRespuesta>('/api/v1/consultas', {
-      geometria: { type: 'Point', coordinates: [p.lon, p.lat] },
-      precisionMetros: p.precisionMetros ?? null,
-    });
+  consultar(geometria: Geometria, precisionMetros: number | null = null): Observable<ConsultaRespuesta> {
+    return this.http.post<ConsultaRespuesta>('/api/v1/consultas', { geometria, precisionMetros });
   }
 
-  /** Los vértices van sin repetir el primero; aquí se cierra el anillo. */
-  consultarZona(vertices: readonly Coordenada[]): Observable<ConsultaRespuesta> {
-    const anillo = [...vertices, vertices[0]].map((v) => [v.lon, v.lat]);
-    return this.http.post<ConsultaRespuesta>('/api/v1/consultas', {
-      geometria: { type: 'Polygon', coordinates: [anillo] },
-      precisionMetros: null,
-    });
+  clima(geometria: Geometria): Observable<Clima> {
+    return this.http.post<Clima>('/api/v1/clima', { geometria });
   }
+}
+
+export function geometriaPunto(c: Coordenada): Geometria {
+  return { type: 'Point', coordinates: [c.lon, c.lat] };
+}
+
+/** Los vértices van sin repetir el primero; aquí se cierra el anillo. */
+export function geometriaZona(vertices: readonly Coordenada[]): Geometria {
+  return { type: 'Polygon', coordinates: [[...vertices, vertices[0]].map((v): [number, number] => [v.lon, v.lat])] };
 }
 
 export function mensajeError(e: unknown): string {

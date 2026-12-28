@@ -54,7 +54,7 @@ describe('Resultado', () => {
     const f = TestBed.createComponent(Resultado);
     f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', resultados: [base] });
     await f.whenStable();
-    const enlaces = [...(f.nativeElement as HTMLElement).querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    const enlaces = [...(f.nativeElement as HTMLElement).querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute('href'));
     expect(enlaces).toEqual(['tel:116', 'tel:115', 'tel:105', 'tel:106']);
   });
 });

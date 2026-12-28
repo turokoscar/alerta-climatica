@@ -58,7 +58,10 @@ describe('ConsultaPage', () => {
     mapa = f.debugElement.query((d) => d.componentInstance instanceof MapaFalso).componentInstance;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match('/api/v1/clima'); // Se prueba en clima.spec.ts.
+    http.verify();
+  });
 
   it('envía la zona como polígono cerrado, en longitud y latitud', async () => {
     await pulsar('Dibujar una zona');
@@ -152,8 +155,12 @@ describe('ConsultaPage', () => {
 
   it('vuelve a intentar la misma consulta', async () => {
     await tocar([-12, -77]);
+    http.expectNone('/api/v1/clima');
     http.expectOne('/api/v1/consultas').flush(RESPUESTA);
     await f.whenStable();
+    http.expectOne('/api/v1/clima').flush(null, { status: 503, statusText: 'x' });
+    await f.whenStable();
+    expect(texto()).toContain('Referencial');
     await pulsar('Volver a intentar');
     const r = http.expectOne('/api/v1/consultas');
     expect(r.request.body.geometria.coordinates).toEqual([-77, -12]);

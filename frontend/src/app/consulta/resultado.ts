@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
-import { ConsultaRespuesta, ResultadoCapa } from '../core/consulta.models';
+import { ConsultaRespuesta, Geometria, ResultadoCapa } from '../core/consulta.models';
+import { ClimaTarjeta } from './clima';
+import { Consejos } from './consejos';
 import { Escena } from './escena';
 import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { peligroSencillo } from './lenguaje';
@@ -10,11 +12,13 @@ const LUGARES_VISIBLES = 3;
 
 @Component({
   selector: 'app-resultado',
-  imports: [Escena, Icono, NgTemplateOutlet, Peligro],
+  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro],
   templateUrl: './resultado.html',
 })
 export class Resultado {
   readonly respuesta = input.required<ConsultaRespuesta>();
+  /** Sin geometría no se muestra el clima. */
+  readonly geometria = input<Geometria | null>(null);
   readonly reintentar = output<void>();
 
   protected readonly colores = COLORES;
@@ -24,11 +28,11 @@ export class Resultado {
     { nivel: 4, palabra: 'Extremo' },
   ];
 
-  /** Contrastar con INDECI antes de publicar (fase 0 del ADR de interfaz y clima). */
+  /** Tomados de la guía oficial que enlaza `Consejos`. */
   protected readonly consejos: readonly { icono: TipoIcono; texto: string }[] = [
     { icono: 'subir', texto: 'Aléjate de ríos y quebradas. Busca un lugar alto y seguro.' },
     { icono: 'nocruzar', texto: 'No cruces ríos, quebradas ni calles con corriente.' },
-    { icono: 'mochila', texto: 'Ten lista tu mochila de emergencia.' },
+    { icono: 'ruta', texto: 'Sigue las rutas de evacuación y a las autoridades. No regreses por tus cosas.' },
   ];
 
   protected readonly telefonos = [

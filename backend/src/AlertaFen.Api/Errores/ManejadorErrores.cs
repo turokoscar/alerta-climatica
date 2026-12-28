@@ -25,6 +25,13 @@ public sealed class ManejadorErrores(IProblemDetailsService problemas) : IExcept
                 Detail = s.Message,
                 Extensions = { ["codigo"] = "servicio_no_listo" }
             },
+            FuenteNoDisponibleException f => new ProblemDetails
+            {
+                Status = StatusCodes.Status503ServiceUnavailable,
+                Title = "Una fuente no responde",
+                Detail = f.Message,
+                Extensions = { ["codigo"] = "fuente_no_disponible" }
+            },
             _ => null
         };
         if (problema is null) return false;

@@ -1,3 +1,4 @@
+using AlertaFen.Application.Clima;
 using AlertaFen.Application.Consultas;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,6 +9,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ValidadorLugar>();
+        services.AddScoped<IClimaServicio, ClimaServicio>();
         services.AddScoped<IConsultaServicio, ConsultaServicio>();
         return services;
     }

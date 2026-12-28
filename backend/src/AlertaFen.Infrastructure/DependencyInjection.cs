@@ -1,8 +1,11 @@
 using System.Net;
+using System.Threading.RateLimiting;
 using AlertaFen.Application.Abstracciones;
 using AlertaFen.Application.Avisos;
+using AlertaFen.Application.Clima;
 using AlertaFen.Domain.Capas;
 using AlertaFen.Infrastructure.Fuentes.Ingemmet;
+using AlertaFen.Infrastructure.Fuentes.OpenMeteo;
 using AlertaFen.Infrastructure.Fuentes.Senamhi;
 using AlertaFen.Infrastructure.Persistencia;
 using AlertaFen.Infrastructure.Territorio;
@@ -26,7 +29,25 @@ public static class DependencyInjection
 
         services.AddIngemmet(config);
         services.AddSenamhi(config);
+        services.AddOpenMeteo(config);
         return services;
+    }
+
+    private static void AddOpenMeteo(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddSingleton<IFuenteClima, FuenteOpenMeteo>();
+        services.AddHttpClient(FuenteOpenMeteo.Cliente, c =>
+            {
+                c.BaseAddress = new Uri(config["OpenMeteo:UrlBase"] ?? "https://api.open-meteo.com/");
+                c.Timeout = Timeout.InfiniteTimeSpan; // Los tiempos los controla la política de abajo.
+            })
+            .AddResilienceHandler("clima", p => p
+                .AddTimeout(TimeSpan.FromSeconds(8))
+                .AddRetry(new HttpRetryStrategyOptions { MaxRetryAttempts = 1, Delay = TimeSpan.FromMilliseconds(300) })
+                // El servicio gratuito admite 10 000 consultas al día y 600 por minuto.
+                .AddRateLimiter(new FixedWindowRateLimiter(new() { PermitLimit = 9000, Window = TimeSpan.FromDays(1) }))
+                .AddRateLimiter(new FixedWindowRateLimiter(new() { PermitLimit = 500, Window = TimeSpan.FromMinutes(1) }))
+                .AddTimeout(TimeSpan.FromSeconds(3.5)));
     }
 
     private static void AddSenamhi(this IServiceCollection services, IConfiguration config)

@@ -12,6 +12,23 @@ export interface Punto extends Coordenada {
   acercar?: boolean;
 }
 
+/** GeoJSON, en longitud y latitud. */
+export type Geometria =
+  | { type: 'Point'; coordinates: [number, number] }
+  | { type: 'Polygon'; coordinates: [number, number][][] };
+
+export type Cielo = 'despejado' | 'parcial' | 'nublado' | 'niebla' | 'llovizna' | 'lluvia' | 'nieve' | 'tormenta';
+
+export interface Clima {
+  fecha: string;
+  maxima: number;
+  minima: number;
+  lluviaMm: number;
+  cielo: Cielo;
+  /** Horas del Perú, de 0 a 23. */
+  tramos: { desde: number; hasta: number; temperatura: number; lluviaMm: number; cielo: Cielo }[];
+}
+
 export interface ResultadoCapa {
   tema: string;
   nombre: string;

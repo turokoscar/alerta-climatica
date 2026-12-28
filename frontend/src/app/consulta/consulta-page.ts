@@ -1,9 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
-import { ConsultaApi, mensajeError } from '../core/consulta-api';
-import { ConsultaRespuesta, Coordenada, Punto } from '../core/consulta.models';
+import { Subscription } from 'rxjs';
+import { ConsultaApi, geometriaPunto, geometriaZona, mensajeError } from '../core/consulta-api';
+import { ConsultaRespuesta, Coordenada, Geometria, Punto } from '../core/consulta.models';
 import { leerCoordenadas } from '../core/coordenadas';
 import { Ubicacion } from '../core/ubicacion';
 import { Escena } from './escena';
@@ -29,7 +29,6 @@ export class ConsultaPage {
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private enCurso?: Subscription;
   private turno = 0;
-  private ultima?: Observable<ConsultaRespuesta>;
 
   protected readonly opciones: readonly { modo: Modo; icono: TipoIcono; texto: string }[] = [
     { modo: 'punto', icono: 'pin', texto: 'Tocar el mapa' },
@@ -47,6 +46,8 @@ export class ConsultaPage {
   protected readonly modo = signal<Modo>('punto');
   protected readonly punto = signal<Punto | null>(null);
   protected readonly vertices = signal<readonly Coordenada[]>([]);
+  /** Lo último que se consultó. */
+  protected readonly geometria = signal<Geometria | null>(null);
   protected readonly respuesta = signal<ConsultaRespuesta | null>(null);
   protected readonly error = signal('');
   /** Falso si repetir la misma consulta daría el mismo error. */
@@ -145,7 +146,7 @@ export class ConsultaPage {
     const vertices = this.vertices();
     if (vertices.length < 3) return;
     this.irA('resultado');
-    this.enviar(this.api.consultarZona(vertices));
+    this.enviar(geometriaZona(vertices));
   }
 
   /** Reabre la zona para corregirla, por ejemplo si sus líneas se cruzan. */
@@ -155,9 +156,9 @@ export class ConsultaPage {
   }
 
   protected reintentar(): void {
-    const consulta = this.ultima;
+    const geometria = this.geometria();
     this.descartarResultado();
-    if (consulta) this.enviar(consulta);
+    if (geometria) this.enviar(geometria);
     else void this.usarGps();
     this.enfocarTitulo();
   }
@@ -173,13 +174,13 @@ export class ConsultaPage {
     this.modo.set('punto');
     this.punto.set(p);
     this.irA('resultado');
-    this.enviar(this.api.consultarPunto(p));
+    this.enviar(geometriaPunto(p));
   }
 
-  private enviar(consulta: Observable<ConsultaRespuesta>): void {
-    this.ultima = consulta;
+  private enviar(geometria: Geometria): void {
+    this.geometria.set(geometria);
     this.cargando.set(true);
-    this.enCurso = consulta.subscribe({
+    this.enCurso = this.api.consultar(geometria, this.punto()?.precisionMetros ?? null).subscribe({
       next: (r) => {
         this.respuesta.set(r);
         this.cargando.set(false);
@@ -213,7 +214,7 @@ export class ConsultaPage {
 
   private limpiar(): void {
     this.descartarResultado();
-    this.ultima = undefined;
+    this.geometria.set(null);
     this.punto.set(null);
     this.vertices.set([]);
   }

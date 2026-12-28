@@ -74,6 +74,8 @@ Las fases 1, 2 y 0 son el mínimo para desplegar; la 4 también, porque fue pedi
 
 ### Fase 0. Contenido verificado (titular)
 
+**Consejos contrastados el 28/12/2026** con la guía "¿Qué hacer ante inundaciones y huaicos?" de gob.pe, que entregó el titular. La mochila de emergencia no figura en ella: se cambió por seguir las rutas de evacuación y no regresar por las cosas. El resto de la guía va resumido en "Aprende a cuidarte". Queda **por confirmar** la cobertura del SAMU.
+
 - Contrastar las recomendaciones con las guías de INDECI y anotar enlace y fecha de cada una.
 - **Teléfonos, confirmados por el titular el 28/12/2026** con la lista nacional de emergencias: Bomberos 116, Defensa Civil 115, Policía 105 y SAMU 106. El 119, mensajería de voz en desastres, no se muestra todavía.
 - **El SAMU no figura en todas las regiones.** La lista incluye Amazonas, Áncash, Ayacucho, Huancavelica, Huánuco, Junín, La Libertad, Lambayeque, Lima Región, Loreto, Madre de Dios, Pasco, Piura, Tacna, Tumbes y Ucayali. Como menciona COVID-19, puede ser antigua: **por confirmar** la cobertura actual, sobre todo en Lima Metropolitana, Arequipa, Cajamarca, Cusco y Puno. Mientras tanto, la pantalla lo advierte.
@@ -118,6 +120,8 @@ Probado el 28/12/2026: 1850 distritos, 12,8 MB comprimidos. Los nombres vienen e
 **Criterio de salida:** acierta en 20 lugares de control; sin nombre, la pantalla muestra "Lugar marcado".
 
 ### Fase 4. Clima del día
+
+**Terminada el 28/12/2026.** Las próximas horas se muestran en tres tramos de tres horas, con la lluvia sumada de cada uno. La API se detiene antes de llegar al límite gratuito: 9 000 consultas al día y 500 por minuto.
 
 - Interfaz `IFuenteClima` en Application, adaptador en Infrastructure y el nuevo punto de acceso.
 - Copia temporal, tiempo máximo de espera y límite de consultas por visitante.
