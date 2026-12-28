@@ -1,0 +1,78 @@
+# Alerta FEN en el VPS. Ubicación: ~/deploy/alerta-fen/despliegue/docker-compose.yml
+# Lo ejecuta deploy_alerta_fen.sh. Ningún contenedor publica puertos: solo entra Nginx Proxy Manager.
+name: alerta-fen-vps
+
+networks:
+  # Red de Nginx Proxy Manager, creada por la infraestructura del VPS.
+  infra_app-net:
+    external: true
+  # Red propia: la base de datos y la API no son visibles para otras aplicaciones del VPS.
+  interna:
+
+volumes:
+  datos:
+
+x-api: &api
+  build: ../backend
+  image: alerta-fen-api
+  networks: [interna]
+  environment:
+    ConnectionStrings__AlertaFen: "Host=alerta-fen-db;Database=alerta_fen;Username=alerta_fen;Password=${CLAVE_BD:?Falta CLAVE_BD en alerta-fen.env}"
+    # Usa la IP real que envía alerta-fen-ui, para que el límite de consultas sea por visitante.
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+x-comun: &comun
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  alerta-fen-db:
+    <<: *comun
+    image: postgis/postgis:17-3.5
+    container_name: alerta-fen-db
+    networks: [interna]
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: alerta_fen
+      POSTGRES_USER: alerta_fen
+      POSTGRES_PASSWORD: ${CLAVE_BD:?Falta CLAVE_BD en alerta-fen.env}
+    volumes: ["datos:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U alerta_fen -d alerta_fen"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Crea o actualiza las tablas, carga el límite del Perú y termina.
+  alerta-fen-preparar:
+    <<: *api
+    container_name: alerta-fen-preparar
+    command: ["preparar-bd", "/datos/departamentos.geojson"]
+    volumes: ["../datos:/datos:ro"]
+    depends_on:
+      alerta-fen-db: { condition: service_healthy }
+
+  alerta-fen-api:
+    <<: [*comun, *api]
+    container_name: alerta-fen-api
+    mem_limit: 768m
+    depends_on:
+      alerta-fen-db: { condition: service_healthy }
+      alerta-fen-preparar: { condition: service_completed_successfully }
+    healthcheck:
+      # La imagen de .NET no trae curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  alerta-fen-ui:
+    <<: *comun
+    build: ../frontend
+    image: alerta-fen-ui
+    container_name: alerta-fen-ui
+    networks: [interna, infra_app-net]
+    mem_limit: 64m
+    depends_on:
+      alerta-fen-api: { condition: service_healthy }

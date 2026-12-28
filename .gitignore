@@ -8,5 +8,6 @@ dist/
 *.user
 TestResults/
 .env
+*.env
 appsettings.Local.json
 datos/

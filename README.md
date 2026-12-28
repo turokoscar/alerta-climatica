@@ -45,4 +45,6 @@ cd backend && dotnet test
 cd frontend && npm test -- --watch=false
 ```
 
-La contraseña de `docker-compose.yml` es solo para desarrollo local. En el servidor se usa la variable `ConnectionStrings__AlertaFen`.
+## Despliegue
+
+Ver [despliegue/README.md](despliegue/README.md). La contraseña de `docker-compose.yml` es solo para desarrollo local.

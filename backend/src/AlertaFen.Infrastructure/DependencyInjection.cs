@@ -10,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Polly;
+using Microsoft.Extensions.Http.Resilience;
 
 namespace AlertaFen.Infrastructure;
 
@@ -38,8 +40,23 @@ public static class DependencyInjection
                 c.BaseAddress = new Uri(config["Senamhi:UrlBase"] ?? "https://idesep.senamhi.gob.pe/geoserver/");
                 c.Timeout = TimeSpan.FromMinutes(2); // Quebradas pesa más de 20 MB sin comprimir.
             })
-            .ConfigurePrimaryHttpMessageHandler(() =>
-                new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All });
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AutomaticDecompression = DecompressionMethods.All,
+                // SENAMHI descarta cerca de la mitad de las conexiones nuevas (medido el 28/12/2026):
+                // conviene abandonar pronto y reintentar.
+                ConnectTimeout = TimeSpan.FromSeconds(5)
+            })
+            .AddResilienceHandler("reintentos", p => p.AddRetry(new HttpRetryStrategyOptions
+            {
+                MaxRetryAttempts = 6,
+                Delay = TimeSpan.FromSeconds(1),
+                BackoffType = DelayBackoffType.Constant,
+                UseJitter = true,
+                // El agotamiento de ConnectTimeout llega como cancelación, que el filtro estándar no reintenta.
+                ShouldHandle = a => ValueTask.FromResult(!a.Context.CancellationToken.IsCancellationRequested &&
+                    (HttpClientResiliencePredicates.IsTransient(a.Outcome) || a.Outcome.Exception is OperationCanceledException))
+            }));
 
         Registrar(CatalogoCapas.Lluvia24h, "g_prono_pp_24h:view_aviso24h");
         Registrar(CatalogoCapas.ActivacionQuebradas, "g_acti_quebrada:view_av_activ_qdra");

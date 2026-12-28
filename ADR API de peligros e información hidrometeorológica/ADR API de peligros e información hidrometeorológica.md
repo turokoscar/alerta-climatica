@@ -152,7 +152,7 @@ flowchart TD
 5. **Geometrías con NetTopologySuite** y EF Core, almacenadas en EPSG:4326. Las áreas se calculan con tipo `geography` o una proyección métrica, nunca en grados.
 6. **Niveles originales por capa.** Inundación usa tres niveles y movimientos en masa cinco. Se muestran la etiqueta y la leyenda de la entidad, sin unificarlas. Un código desconocido, como el `GRIDCODE` 0 hallado en movimientos en masa, se informa como `sin_clasificar`.
 7. **TLS siempre validado.** Si el entorno de despliegue no completa la cadena de INGEMMET, se agrega el certificado intermedio al almacén de confianza. No se desactiva la validación.
-8. **Un solo despliegue.** El worker corre como `BackgroundService` dentro de la API, para reducir costo y operación. El código de ingesta queda en Infrastructure, separado de los controladores.
+8. **Un solo despliegue.** El worker corre como `BackgroundService` dentro de la API, para reducir costo y operación. El código de ingesta queda en Infrastructure, separado de los controladores. Se publica en un VPS con Docker detrás de Nginx Proxy Manager, que pone el HTTPS. La API y la base de datos quedan en una red privada.
 9. **API key de SENAMHI solo en el servidor.** Se guarda en un gestor de secretos, nunca en Angular ni en el repositorio. El worker controla el consumo para no superar los límites.
 10. **Acceso anónimo.** No hay cuentas ni inicio de sesión. La protección es límite de peticiones, tamaño máximo de polígono, y caché para la web y las teselas; un CDN solo si el uso crece. El límite por IP debe ser holgado, porque muchos celulares comparten la misma IP del operador.
 11. **Solo territorio peruano.** La API valida la geometría contra el límite nacional oficial, no contra un rectángulo, que incluye zonas de países vecinos. Fuera del Perú responde con un error claro. No se bloquea por la IP del usuario: fallaría con VPN o roaming.
@@ -219,6 +219,7 @@ Una consulta recibe una geometría GeoJSON y devuelve un resultado por cada capa
 **Avisos:** cada uno lleva inicio y fin de vigencia. Si la capa solo trae `fecha`, como lluvia y quebradas, la regla para calcular la vigencia se confirma con SENAMHI; mientras tanto, solo vale el día indicado, en hora de Perú. Uno vencido no se presenta como vigente, aunque sea la última copia. Los avisos se guardan en PostGIS así:
 
 - La API revisa cada 15 minutos si falta el aviso de hoy. Primero consulta solo la fecha y descarga la capa cuando ya es la de hoy. Con el aviso guardado, lo refresca cada 3 horas.
+- SENAMHI descarta cerca de la mitad de las conexiones nuevas (medido el 28/12/2026). Se abandona cada intento a los 5 segundos y se reintenta.
 - Una respuesta vacía, recortada o con error se descarta y se conserva la copia anterior.
 - Pasadas 7 horas sin comprobar la copia, un aviso existente se muestra como `desactualizado`. Si la copia no tiene aviso para el lugar, se responde `no_disponible`, porque pudo salir uno nuevo.
 - Entre la medianoche y la publicación del día se responde `no_disponible`, con el texto "Aún no tenemos el aviso de hoy".
