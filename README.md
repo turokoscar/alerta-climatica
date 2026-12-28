@@ -11,7 +11,7 @@ Las decisiones y el plan están en el ADR (`ADR API de peligros e información h
 ## Puesta en marcha
 
 ```bash
-./scripts/preparar-bd.sh                                  # PostGIS y límite del Perú (una vez)
+./scripts/preparar-bd.sh                                  # PostGIS, tablas y límite del Perú (repetir si hay migraciones nuevas)
 cd backend && dotnet run --project src/AlertaFen.Api      # http://localhost:5080
 cd frontend && npm install && npm start                   # http://localhost:4200
 ```
@@ -29,7 +29,9 @@ En la primera carga, EF Core muestra un `fail` sobre `__EFMigrationsHistory`: la
 
 Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrarla en su `DependencyInjection.cs`. Mientras una capa no tenga adaptador, la API la devuelve como `no_disponible`.
 
-**INGEMMET** (inundación, movimientos en masa y zonas críticas ante El Niño) ya está conectado y se consulta en línea. Dirección, rutas y tiempos se cambian en la sección `Ingemmet` de la configuración. Los avisos de SENAMHI son la siguiente etapa.
+**INGEMMET** (inundación, movimientos en masa y zonas críticas ante El Niño) ya está conectado y se consulta en línea. Dirección, rutas y tiempos se cambian en la sección `Ingemmet` de la configuración.
+
+**SENAMHI** (lluvia y huaicos): la propia API descarga los avisos en segundo plano y los guarda en PostGIS. Los tiempos se cambian en la sección `Avisos`; con `Avisos__IngestaActiva=false` se desactiva.
 
 ## Frontend
 

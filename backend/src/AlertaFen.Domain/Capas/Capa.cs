@@ -8,10 +8,10 @@ public sealed record Capa(string Id, string Nombre, TipoCapa Tipo, string Fuente
 public static class CatalogoCapas
 {
     public static readonly Capa Lluvia24h =
-        new("lluvia_24h", "Lluvia fuerte", TipoCapa.Aviso, "SENAMHI", null);
+        new("lluvia_24h", "Lluvia", TipoCapa.Aviso, "SENAMHI", null);
 
     public static readonly Capa ActivacionQuebradas =
-        new("activacion_quebradas", "Huaicos", TipoCapa.Aviso, "SENAMHI", "Distrital");
+        new("activacion_quebradas", "Huaicos", TipoCapa.Aviso, "SENAMHI", null);
 
     public static readonly Capa InundacionFluvial =
         new("inundacion_fluvial", "Inundación por crecida de ríos", TipoCapa.Terreno, "INGEMMET", "1:1000000");
@@ -20,7 +20,7 @@ public static class CatalogoCapas
         new("movimientos_masa", "Derrumbes y huaicos", TipoCapa.Terreno, "INGEMMET", "Regional");
 
     public static readonly Capa ZonasCriticas =
-        new("zonas_criticas", "Zonas críticas ante El Niño", TipoCapa.Terreno, "INGEMMET", null);
+        new("zonas_criticas", "Lugares peligrosos cerca, ante El Niño", TipoCapa.Terreno, "INGEMMET", null);
 
     public static IReadOnlyList<Capa> Todas { get; } =
         [Lluvia24h, ActivacionQuebradas, ZonasCriticas, InundacionFluvial, MovimientosMasa];

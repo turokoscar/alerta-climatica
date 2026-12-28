@@ -29,11 +29,16 @@ describe('Resultado', () => {
   it('muestra las zonas críticas con su distancia', async () => {
     const lugares = [{ nombre: 'Quebrada Quirio', peligro: 'Flujo de detritos', distrito: 'Chosica', distanciaMetros: 420 }];
     const t = await texto({ niveles: [], lugares });
-    expect(t).toContain('Flujo de detritos a 420 m: Quebrada Quirio, Chosica');
+    expect(t).toContain('Huaico a 420 m: Quebrada Quirio, Chosica');
+  });
+
+  it('sin aviso o sin copia de hoy no tranquiliza', async () => {
+    expect(await texto({ estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] })).toContain('puede haber peligro');
+    expect(await texto({ estado: 'no_disponible', niveles: [], fechaDato: null })).toContain('Aún no tenemos el aviso de hoy');
   });
 
   it('distingue la fuente caída y no muestra códigos internos', async () => {
-    const t = await texto({ estado: 'no_disponible', niveles: [], fechaDato: null });
+    const t = await texto({ tipo: 'terreno', estado: 'no_disponible', niveles: [], fechaDato: null });
     expect(t).toContain('No se pudo consultar');
     expect(t).not.toContain('no_disponible');
   });

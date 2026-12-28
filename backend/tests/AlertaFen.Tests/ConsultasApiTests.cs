@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AlertaFen.Application.Abstracciones;
+using AlertaFen.Application.Avisos;
 using AlertaFen.Domain.Capas;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -18,6 +19,7 @@ public sealed class ConsultasApiTests(WebApplicationFactory<Program> fabrica) : 
     private HttpClient Cliente(EvaluacionTerritorio? evaluacion, params IFuenteCapa[] fuentes) =>
         fabrica.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
         {
+            s.Configure<AvisosOpciones>(o => o.IngestaActiva = false); // Sin red ni base de datos.
             s.RemoveAll<ITerritorioRepositorio>();
             s.AddSingleton<ITerritorioRepositorio>(new TerritorioFalso(evaluacion));
             s.RemoveAll<IFuenteCapa>();

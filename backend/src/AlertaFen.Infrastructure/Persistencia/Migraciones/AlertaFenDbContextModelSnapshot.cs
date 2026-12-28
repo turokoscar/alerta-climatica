@@ -24,6 +24,70 @@ namespace AlertaFen.Infrastructure.Persistencia.Migraciones
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AlertaFen.Domain.Avisos.EmisionAviso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CapaId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("capa_id");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset>("VerificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verificado_en");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CapaId", "Fecha")
+                        .IsUnique();
+
+                    b.ToTable("emision_aviso", (string)null);
+                });
+
+            modelBuilder.Entity("AlertaFen.Domain.Avisos.ZonaAviso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EmisionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("emision_id");
+
+                    b.Property<Geometry>("Geometria")
+                        .IsRequired()
+                        .HasColumnType("geometry(Geometry,4326)")
+                        .HasColumnName("geometria");
+
+                    b.Property<int>("Nivel")
+                        .HasColumnType("integer")
+                        .HasColumnName("nivel");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmisionId");
+
+                    b.HasIndex("Geometria");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Geometria"), "gist");
+
+                    b.ToTable("zona_aviso", (string)null);
+                });
+
             modelBuilder.Entity("AlertaFen.Domain.Territorio.LimiteNacional", b =>
                 {
                     b.Property<int>("Id")
@@ -51,6 +115,20 @@ namespace AlertaFen.Infrastructure.Persistencia.Migraciones
                         {
                             t.HasCheckConstraint("ck_limite_nacional_unico", "id = 1");
                         });
+                });
+
+            modelBuilder.Entity("AlertaFen.Domain.Avisos.ZonaAviso", b =>
+                {
+                    b.HasOne("AlertaFen.Domain.Avisos.EmisionAviso", null)
+                        .WithMany("Zonas")
+                        .HasForeignKey("EmisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AlertaFen.Domain.Avisos.EmisionAviso", b =>
+                {
+                    b.Navigation("Zonas");
                 });
 #pragma warning restore 612, 618
         }

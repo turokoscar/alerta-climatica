@@ -1,11 +1,15 @@
+using System.Net;
 using AlertaFen.Application.Abstracciones;
+using AlertaFen.Application.Avisos;
 using AlertaFen.Domain.Capas;
 using AlertaFen.Infrastructure.Fuentes.Ingemmet;
+using AlertaFen.Infrastructure.Fuentes.Senamhi;
 using AlertaFen.Infrastructure.Persistencia;
 using AlertaFen.Infrastructure.Territorio;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace AlertaFen.Infrastructure;
 
@@ -13,15 +17,40 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        services.AddDbContext<AlertaFenDbContext>(o =>
+        services.AddDbContextFactory<AlertaFenDbContext>(o =>
             o.UseNpgsql(config.GetConnectionString("AlertaFen"), n => n.UseNetTopologySuite()));
         services.AddScoped<ITerritorioRepositorio, TerritorioRepositorio>();
         services.AddScoped<CargadorLimiteNacional>();
 
         services.AddIngemmet(config);
-
-        // Etapa 3: registrar aquí los adaptadores IFuenteCapa de SENAMHI.
+        services.AddSenamhi(config);
         return services;
+    }
+
+    private static void AddSenamhi(this IServiceCollection services, IConfiguration config)
+    {
+        services.Configure<AvisosOpciones>(config.GetSection(AvisosOpciones.Seccion));
+        services.AddSingleton<IAvisosRepositorio, AvisosRepositorio>();
+        services.AddScoped<IngestaAvisos>();
+        services.AddHostedService<TrabajadorAvisos>();
+        services.AddHttpClient(DescargaAvisosSenamhi.Cliente, c =>
+            {
+                c.BaseAddress = new Uri(config["Senamhi:UrlBase"] ?? "https://idesep.senamhi.gob.pe/geoserver/");
+                c.Timeout = TimeSpan.FromMinutes(2); // Quebradas pesa más de 20 MB sin comprimir.
+            })
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All });
+
+        Registrar(CatalogoCapas.Lluvia24h, "g_prono_pp_24h:view_aviso24h");
+        Registrar(CatalogoCapas.ActivacionQuebradas, "g_acti_quebrada:view_av_activ_qdra");
+
+        void Registrar(Capa capa, string capaWfs)
+        {
+            services.AddScoped<IDescargaAvisos>(sp =>
+                new DescargaAvisosSenamhi(sp.GetRequiredService<IHttpClientFactory>(), capa.Id, capaWfs));
+            services.AddScoped<IFuenteCapa>(sp => new FuenteAvisos(capa, sp.GetRequiredService<IAvisosRepositorio>(),
+                sp.GetRequiredService<IOptions<AvisosOpciones>>(), sp.GetRequiredService<TimeProvider>()));
+        }
     }
 
     private static void AddIngemmet(this IServiceCollection services, IConfiguration config)

@@ -1,3 +1,4 @@
+using AlertaFen.Domain.Avisos;
 using AlertaFen.Domain.Territorio;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,7 @@ namespace AlertaFen.Infrastructure.Persistencia;
 public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> options) : DbContext(options)
 {
     public DbSet<LimiteNacional> LimiteNacional => Set<LimiteNacional>();
+    public DbSet<EmisionAviso> Emisiones => Set<EmisionAviso>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -17,6 +19,25 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
             e.Property(x => x.Geometria).HasColumnName("geometria").HasColumnType("geometry(Geometry,4326)");
             e.Property(x => x.Fuente).HasColumnName("fuente").HasMaxLength(200);
             e.Property(x => x.CargadoEn).HasColumnName("cargado_en");
+        });
+        b.Entity<EmisionAviso>(e =>
+        {
+            e.ToTable("emision_aviso");
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.CapaId).HasColumnName("capa_id").HasMaxLength(50);
+            e.Property(x => x.Fecha).HasColumnName("fecha");
+            e.Property(x => x.VerificadoEn).HasColumnName("verificado_en");
+            e.HasIndex(x => new { x.CapaId, x.Fecha }).IsUnique();
+            e.HasMany(x => x.Zonas).WithOne().HasForeignKey(z => z.EmisionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ZonaAviso>(e =>
+        {
+            e.ToTable("zona_aviso");
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.EmisionId).HasColumnName("emision_id");
+            e.Property(x => x.Nivel).HasColumnName("nivel");
+            e.Property(x => x.Geometria).HasColumnName("geometria").HasColumnType("geometry(Geometry,4326)");
+            e.HasIndex(x => x.Geometria).HasMethod("gist");
         });
     }
 }

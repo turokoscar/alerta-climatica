@@ -90,6 +90,8 @@ Capas WFS en `https://idesep.senamhi.gob.pe/geoserver/{espacio}/ows`, probadas e
 Reglas que salen de estas pruebas:
 
 - **Los niveles no son comparables entre capas.** En SONICS, Nivel 3 es rojo; en quebradas, el rojo es Nivel 4. Se guardan el nivel y el color de cada producto.
+- **Colores de lluvia y quebradas**, según la leyenda oficial: Nivel 1 blanco (sin aviso), Nivel 2 amarillo (moderado), Nivel 3 naranja (fuerte) y Nivel 4 rojo (extremo).
+- **No se muestran los textos de la capa de lluvia.** El 28/12/2026 traía la misma descripción y recomendación en los cuatro niveles, y hablaban de quebradas.
 - **La vigencia viene en UTC.** Un aviso que rige desde la medianoche de Perú aparece como 05:00Z. Se convierte a hora de Perú solo al mostrarlo.
 - **El servidor es inestable.** Varias peticiones superaron los 25 segundos y otras respondieron en menos de uno. Las consultas del usuario leen la copia local, no el WFS.
 - **Se compara la `fecha` de cada capa con el día actual.** SONICS habría aparecido como vigente con datos de tres días antes.
@@ -214,14 +216,19 @@ Una consulta recibe una geometría GeoJSON y devuelve un resultado por cada capa
 
 **Listas (avisos, estaciones, sismos, puntos críticos):** incluyen siempre `fuente`, `estado`, `obtenidoEn` y `elementos`. Una lista vacía solo equivale a "sin avisos vigentes" cuando `estado` es `ok`.
 
-**Avisos:** cada uno lleva inicio y fin de vigencia. Si la capa solo trae `fecha`, como lluvia y quebradas, la regla para calcular la vigencia se confirma con SENAMHI; mientras tanto, solo vale el día indicado, en hora de Perú. Uno vencido no se presenta como vigente, aunque sea la última copia. Superada la antigüedad máxima, la fuente pasa a `no_disponible`.
+**Avisos:** cada uno lleva inicio y fin de vigencia. Si la capa solo trae `fecha`, como lluvia y quebradas, la regla para calcular la vigencia se confirma con SENAMHI; mientras tanto, solo vale el día indicado, en hora de Perú. Uno vencido no se presenta como vigente, aunque sea la última copia. Los avisos se guardan en PostGIS así:
+
+- La API revisa cada 15 minutos si falta el aviso de hoy. Primero consulta solo la fecha y descarga la capa cuando ya es la de hoy. Con el aviso guardado, lo refresca cada 3 horas.
+- Una respuesta vacía, recortada o con error se descarta y se conserva la copia anterior.
+- Pasadas 7 horas sin comprobar la copia, un aviso existente se muestra como `desactualizado`. Si la copia no tiene aviso para el lugar, se responde `no_disponible`, porque pudo salir uno nuevo.
+- Entre la medianoche y la publicación del día se responde `no_disponible`, con el texto "Aún no tenemos el aviso de hoy".
 
 `GET /fuentes/estado` y los resultados usan el mismo registro de estado, para que no se contradigan. Los errores siguen el formato Problem Details.
 
 ## Requisitos del cliente web
 
 - Diseño primero para celular, con botón principal "Usar mi ubicación". Requiere HTTPS. Si se niega el permiso, se puede marcar el punto en el mapa.
-- Lenguaje sencillo, sin siglas ni términos técnicos: "huaico", "derrumbe", "crecida del río".
+- Lenguaje sencillo, sin siglas ni términos técnicos: "huaico", "derrumbe", "crecida del río". La web traduce los términos de INGEMMET; la API conserva los oficiales. Un término no reconocido se muestra tal cual.
 - Carga ligera para conexiones lentas. Sin conexión no se muestra un aviso antiguo como vigente.
 - Números de emergencia y canales oficiales siempre visibles, verificados antes de publicar.
 - Mapa Leaflet georreferenciado con las capas y leyendas oficiales; cada tema se activa por separado.
