@@ -29,6 +29,8 @@ En la primera carga, EF Core muestra un `fail` sobre `__EFMigrationsHistory`: la
 
 Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrarla en su `DependencyInjection.cs`. Mientras una capa no tenga adaptador, la API la devuelve como `no_disponible`.
 
+**INGEMMET** (inundación, movimientos en masa y zonas críticas ante El Niño) ya está conectado y se consulta en línea. Dirección, rutas y tiempos se cambian en la sección `Ingemmet` de la configuración. Los avisos de SENAMHI son la siguiente etapa.
+
 ## Frontend
 
 - `src/app/core`: modelos, cliente de la API y GPS.

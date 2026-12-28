@@ -22,10 +22,16 @@ export class Resultado {
       case 'desactualizado':
         return r.niveles.map((n) => n.etiqueta).join(', ');
       case 'sin_dato':
+        if (r.motivo === 'sin_cruce') return 'No hay lugares registrados cerca. No significa que no haya peligro.';
         return 'Sin información. No significa que no haya peligro.';
       case 'no_disponible':
         return 'No se pudo consultar.';
     }
+  }
+
+  protected distancia(metros: number): string {
+    if (metros < 10) return 'en este lugar';
+    return metros < 1000 ? `a ${metros} m` : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`;
   }
 
   /** Fecha sin hora: se formatea a mano para que la zona horaria no la mueva un día. */

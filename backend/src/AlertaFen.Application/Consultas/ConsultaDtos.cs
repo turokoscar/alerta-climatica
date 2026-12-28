@@ -13,9 +13,10 @@ public sealed record ConsultaRespuesta(
 public sealed record ResultadoDto(
     string Tema, string Nombre, TipoCapa Tipo, string Fuente, string? Escala,
     EstadoDato Estado, MotivoSinDato? Motivo, IReadOnlyList<NivelPeligro> Niveles,
+    IReadOnlyList<LugarCercano> Lugares,
     DateOnly? FechaDato, DateTimeOffset? ObtenidoEn, bool Completo)
 {
     public static ResultadoDto Desde(ResultadoCapa r) => new(
         r.Capa.Id, r.Capa.Nombre, r.Capa.Tipo, r.Capa.Fuente, r.Capa.Escala,
-        r.Estado, r.Motivo, r.Niveles, r.FechaDato, r.ObtenidoEn, r.Completo);
+        r.Estado, r.Motivo, r.Niveles, r.Lugares, r.FechaDato, r.ObtenidoEn, r.Completo);
 }

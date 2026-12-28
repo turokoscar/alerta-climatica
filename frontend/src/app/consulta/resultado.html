@@ -5,9 +5,20 @@
       @for (r of bloque.items; track r.tema) {
         <li class="rounded-lg border border-slate-300 p-3">
           <p class="font-medium">{{ r.nombre }}</p>
-          <p>{{ texto(r) }}</p>
+          @if (texto(r)) {
+            <p>{{ texto(r) }}</p>
+          }
+          @if (r.lugares.length) {
+            <ul class="mt-1 space-y-1">
+              @for (l of r.lugares; track $index) {
+                <li>
+                  <strong>{{ l.peligro }}</strong> {{ distancia(l.distanciaMetros) }}: {{ l.nombre }}@if (l.distrito) {, {{ l.distrito }}}
+                </li>
+              }
+            </ul>
+          }
           @if (!r.completo && r.estado !== 'no_disponible') {
-            <p class="text-sm">Resultado incompleto: prueba con un área más pequeña.</p>
+            <p class="text-sm">{{ r.lugares.length ? 'Hay más lugares cerca; se muestran los más próximos.' : 'Resultado incompleto: prueba con un área más pequeña.' }}</p>
           }
           <p class="text-sm text-slate-600">
             {{ r.fuente }}@if (r.escala) { · Escala {{ r.escala }} }@if (fecha(r)) { · {{ fecha(r) }} }

@@ -7,6 +7,9 @@ public enum MotivoSinDato { FueraDeCobertura, SinCruce, SinClasificar, NoDetermi
 /// <summary>Nivel tal como lo publica la entidad; las escalas de distintas capas no son comparables.</summary>
 public sealed record NivelPeligro(int Codigo, string Etiqueta);
 
+/// <summary>Lugar peligroso inventariado cerca de la consulta. La distancia es 0 si está dentro del área.</summary>
+public sealed record LugarCercano(string Nombre, string Peligro, string? Distrito, int DistanciaMetros);
+
 /// <summary>Resultado de una capa. Solo se crea con los métodos de fábrica, que impiden estados contradictorios.</summary>
 public sealed record ResultadoCapa
 {
@@ -16,6 +19,7 @@ public sealed record ResultadoCapa
     public required EstadoDato Estado { get; init; }
     public MotivoSinDato? Motivo { get; private init; }
     public IReadOnlyList<NivelPeligro> Niveles { get; private init; } = [];
+    public IReadOnlyList<LugarCercano> Lugares { get; private init; } = [];
     /// <summary>Fecha declarada por la entidad; null si no la informa.</summary>
     public DateOnly? FechaDato { get; private init; }
     /// <summary>Momento en que la API obtuvo el dato.</summary>
@@ -38,6 +42,18 @@ public sealed record ResultadoCapa
             ObtenidoEn = obtenidoEn,
             FechaDato = fechaDato,
             Completo = completo
+        };
+    }
+
+    public static ResultadoCapa ConLugares(
+        Capa capa, IReadOnlyList<LugarCercano> lugares, DateTimeOffset obtenidoEn, bool completo = true)
+    {
+        if (lugares.Count == 0)
+            throw new ArgumentException("Un resultado con lugares necesita al menos uno.", nameof(lugares));
+
+        return new ResultadoCapa
+        {
+            Capa = capa, Estado = EstadoDato.Ok, Lugares = lugares, ObtenidoEn = obtenidoEn, Completo = completo
         };
     }
 

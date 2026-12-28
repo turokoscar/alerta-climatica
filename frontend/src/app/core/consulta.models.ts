@@ -16,6 +16,7 @@ export interface ResultadoCapa {
   estado: EstadoDato;
   motivo: string | null;
   niveles: { codigo: number; etiqueta: string }[];
+  lugares: { nombre: string; peligro: string; distrito: string | null; distanciaMetros: number }[];
   fechaDato: string | null;
   obtenidoEn: string | null;
   completo: boolean;

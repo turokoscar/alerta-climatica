@@ -19,6 +19,9 @@ public static class CatalogoCapas
     public static readonly Capa MovimientosMasa =
         new("movimientos_masa", "Derrumbes y huaicos", TipoCapa.Terreno, "INGEMMET", "Regional");
 
+    public static readonly Capa ZonasCriticas =
+        new("zonas_criticas", "Zonas críticas ante El Niño", TipoCapa.Terreno, "INGEMMET", null);
+
     public static IReadOnlyList<Capa> Todas { get; } =
-        [Lluvia24h, ActivacionQuebradas, InundacionFluvial, MovimientosMasa];
+        [Lluvia24h, ActivacionQuebradas, ZonasCriticas, InundacionFluvial, MovimientosMasa];
 }

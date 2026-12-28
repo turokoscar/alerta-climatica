@@ -56,11 +56,25 @@ INGEMMET, IGP y las capas WFS de SENAMHI responden consultas reales. La API REST
 | Entidad | Datos | Acceso | Situación al 28/12/2026 |
 | --- | --- | --- | --- |
 | [SENAMHI](https://observatorio.senamhi.gob.pe/investigadores/interoperabilidad) | Avisos, estaciones, hidrología, clima | WMS, WFS y API REST | **WMS y WFS:** libres, sin cuenta. El WFS está probado y no envía cabeceras CORS; el servidor fue inestable en las pruebas. **[API REST](https://observatorio.senamhi.gob.pe/investigadores/interoperabilidad/apis):** requiere cuenta aprobada y API key. Solicitud enviada, en revisión |
-| [INGEMMET](https://geocatmin.ingemmet.gob.pe/arcgis/rest/services) | Susceptibilidad a inundación y movimientos en masa | ArcGIS REST | Consultas probadas por punto (ambas capas) y polígono (inundación). Inundación: 2 293 120 polígonos; movimientos en masa: 4 685 479. No declaran fecha del dato. Sin cabeceras CORS en la prueba. El servidor no envía su certificado intermedio |
+| [INGEMMET](https://geocatmin.ingemmet.gob.pe/arcgis/rest/services) | Susceptibilidad a inundación y movimientos en masa | ArcGIS REST | Consultas probadas por punto (ambas capas) y polígono (inundación). Inundación: 2 293 120 polígonos; movimientos en masa: 4 685 479. No declaran fecha del dato. Sin cabeceras CORS en la prueba. El servidor no envía su certificado intermedio; .NET 10 en Linux completó la cadena sin cambios. El 28/12/2026 por la tarde respondió errores 502 y 504 |
 | [ANA](https://geosnirh.ana.gob.pe/server/rest/services/Inundaciones/Informacion_ANA/MapServer) | Puntos críticos, fajas marginales | ArcGIS REST | **Detenido:** responde error 500, "not started", y su carpeta no lista servicios. En la revisión anterior no declaraba la operación Query. Hay que ubicar otro servicio o pedir los datos |
 | [IGP](https://ide.igp.gob.pe/arcgis/rest/services/monitoreocensis/Sismicidad/MapServer/0) | Sismos reportados | ArcGIS REST | Consulta JSON probada: 899 registros, el último del 28/12/2026. Dos registros no tienen fecha ni coordenadas. Falta confirmar si la hora es UTC o de Perú |
-| [CENEPRED](https://www.idep.gob.pe/wms/wms_cenepred.html) | Escenarios de riesgo, evaluaciones | WMS y ArcGIS REST | Su directorio REST no admite acceso automatizado con la herramienta usada. Pedir autorización |
+| [CENEPRED](https://www.idep.gob.pe/wms/wms_cenepred.html) | Escenarios de riesgo, evaluaciones | WMS y ArcGIS REST | **[SIGRID](https://sigrid.cenepred.gob.pe/sigridv3/mapa):** tiene servicios ArcGIS REST, pero su `robots.txt` excluye `/arcgis/` del acceso automatizado. No se consulta desde la aplicación hasta tener autorización escrita de CENEPRED |
 | INDECI | Emergencias | Por confirmar | No revisado |
+
+### INGEMMET: "Perú en Alerta 2026"
+
+[Aplicación pública de INGEMMET](https://experience.arcgis.com/experience/a7e51d8de498487b9e58ca31582c5e09) sobre peligros geológicos y zonas críticas. Capas revisadas el 28/12/2026:
+
+| Capa | Contenido | Uso |
+| --- | --- | --- |
+| `ZonaCriticaNiño2026` (ArcGIS Online) | 1571 zonas críticas ante El Niño 2026-2027: lugar, tipo de peligro, distrito y recomendación | **Integrada:** zonas a menos de 1 km del lugar consultado |
+| `Zonas_criticas_INGEMMET_2026` (ArcGIS Online) | 2186 zonas críticas a nivel nacional | Trabajo futuro |
+| `SERV_PERU_ALERTA_V/MapServer/1` (GEOCATMIN) | 30 zonas críticas en alerta por lluvias | Por evaluar: podría servir como aviso del día |
+
+- `ZonaCriticaNiño2026` está en un servidor distinto de GEOCATMIN y respondió mientras este fallaba.
+- El radio de 1 km es una elección del proyecto, no de INGEMMET. Conviene validarlo con el asesor o con la entidad.
+- La ubicación consultada se envía a servidores de Esri, sin datos de la persona. Con permiso para copiar la capa, la consulta sería local.
 
 ### SENAMHI: qué se puede usar ya
 
@@ -91,8 +105,8 @@ La API REST usa la base `https://servicios.senamhi.gob.pe/api`, la cabecera `api
 | Pregunta del poblador | ¿Hay aviso para hoy? | ¿El terreno es propenso? |
 | --- | --- | --- |
 | Lluvia fuerte | Sí, SENAMHI 24 horas | No aplica |
-| Huaico | Sí, SENAMHI quebradas, por distrito | Sí, INGEMMET movimientos en masa |
-| Derrumbe o deslizamiento | **No se encontró fuente de avisos** | Sí, INGEMMET movimientos en masa |
+| Huaico | Sí, SENAMHI quebradas, por distrito | Sí, INGEMMET movimientos en masa y zonas críticas cercanas |
+| Derrumbe o deslizamiento | **No se encontró fuente de avisos** | Sí, INGEMMET movimientos en masa y zonas críticas cercanas |
 | Inundación por río | SONICS, como trabajo futuro | Sí, INGEMMET inundación fluvial |
 
 El resultado separa siempre dos bloques: **"Avisos para hoy"** y **"Peligro del terreno"**. No se combinan en un puntaje propio. Para derrumbes se indica que solo se conoce la propensión del terreno, no si ocurrirá hoy.
@@ -174,6 +188,7 @@ Una consulta recibe una geometría GeoJSON y devuelve un resultado por cada capa
       "estado": "ok",
       "motivo": null,
       "niveles": [{ "codigo": 4, "etiqueta": "Alto" }],
+      "lugares": [],
       "fechaDato": null,
       "obtenidoEn": "2026-12-28T13:00:00-05:00",
       "completo": true
@@ -183,6 +198,7 @@ Una consulta recibe una geometría GeoJSON y devuelve un resultado por cada capa
 ```
 
 - **Tipo:** `aviso` rige hoy; `terreno` es permanente. La interfaz los muestra en bloques separados.
+- **Lugares:** solo en `zonas_criticas`: nombre, peligro, distrito y distancia en metros de hasta 10 lugares, del más cercano al más lejano.
 - **Fechas:** `consultadoEn` es la hora de la consulta; `obtenidoEn`, cuándo la API obtuvo el dato; `fechaDato`, la fecha declarada por la entidad. Si es `null`, se muestra "Fecha no informada por la entidad".
 - **Precisión del GPS:** si el círculo de precisión toca varios niveles, se devuelven todos y se avisa que la ubicación es aproximada.
 - **Resultado incompleto:** `completo` es `false` si la fuente recortó la respuesta. Para polígonos se piden valores distintos de nivel, no todos los elementos. El porcentaje de área por nivel requiere réplica.
