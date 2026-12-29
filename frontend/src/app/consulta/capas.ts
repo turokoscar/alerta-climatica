@@ -1,5 +1,5 @@
 import * as L from 'leaflet';
-import { EmergenciaVial } from '../core/consulta.models';
+import { viales } from '../core/viales';
 import { emergenciaSencilla, nombrePropio, peligroSencillo } from './lenguaje';
 import { COLORES } from './resumen';
 import { PASO } from './vias';
@@ -157,9 +157,9 @@ function ficha(titulo: string, ...lineas: string[]): HTMLElement {
 function carreteras(alFallar: () => void): L.Layer {
   const capa = L.layerGroup([], { attribution: 'Carreteras: Provías Nacional' });
   const renderer = L.canvas({ tolerance: 8 });
-  fetch('/api/v1/vias')
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then(({ lista }: { lista: (EmergenciaVial & { lat: number; lon: number })[] }) => {
+  viales
+    .pais()
+    .then(({ lista }) => {
       // Las cerradas se pintan al final para que queden encima.
       for (const e of [...lista].sort((a, b) => +(a.paso === 'interrumpido') - +(b.paso === 'interrumpido'))) {
         const color = e.paso === 'interrumpido' ? COLOR_VIA.cerrada : COLOR_VIA.abierta;

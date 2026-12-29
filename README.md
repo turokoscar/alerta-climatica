@@ -31,7 +31,7 @@ Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrar
 
 **INGEMMET** (inundación, movimientos en masa y zonas críticas ante El Niño) ya está conectado y se consulta en línea. Dirección, rutas y tiempos se cambian en la sección `Ingemmet` de la configuración.
 
-**Provías Nacional** (carreteras afectadas): se consulta su visor público y se guarda copia en memoria 15 minutos. La dirección se cambia con `Provias__UrlBase`.
+**Provías Nacional** (carreteras afectadas): la lista la pide el navegador del visitante (`frontend/src/app/core/viales.ts`), porque Provías rechaza las conexiones desde fuera del Perú. Su dirección está permitida en `frontend/nginx.conf`.
 
 **SENAMHI** (lluvia y huaicos): la propia API descarga los avisos en segundo plano y los guarda en PostGIS. Los tiempos se cambian en la sección `Avisos`; con `Avisos__IngestaActiva=false` se desactiva.
 

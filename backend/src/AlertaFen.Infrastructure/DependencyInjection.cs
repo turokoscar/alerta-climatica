@@ -4,11 +4,9 @@ using AlertaFen.Application.Abstracciones;
 using AlertaFen.Application.Avisos;
 using AlertaFen.Application.Clima;
 using AlertaFen.Application.Mapa;
-using AlertaFen.Application.Vias;
 using AlertaFen.Domain.Capas;
 using AlertaFen.Infrastructure.Fuentes.Ingemmet;
 using AlertaFen.Infrastructure.Fuentes.OpenMeteo;
-using AlertaFen.Infrastructure.Fuentes.Provias;
 using AlertaFen.Infrastructure.Fuentes.Senamhi;
 using AlertaFen.Infrastructure.Persistencia;
 using AlertaFen.Infrastructure.Territorio;
@@ -36,7 +34,6 @@ public static class DependencyInjection
         services.AddIngemmet(config);
         services.AddSenamhi(config);
         services.AddOpenMeteo(config);
-        services.AddProvias(config);
         return services;
     }
 
@@ -55,20 +52,6 @@ public static class DependencyInjection
                 .AddRateLimiter(new FixedWindowRateLimiter(new() { PermitLimit = 9000, Window = TimeSpan.FromDays(1) }))
                 .AddRateLimiter(new FixedWindowRateLimiter(new() { PermitLimit = 500, Window = TimeSpan.FromMinutes(1) }))
                 .AddTimeout(TimeSpan.FromSeconds(3.5)));
-    }
-
-    private static void AddProvias(this IServiceCollection services, IConfiguration config)
-    {
-        services.AddSingleton<IFuenteVias, FuenteProvias>();
-        services.AddHttpClient(FuenteProvias.Cliente, c =>
-            {
-                c.BaseAddress = new Uri(config["Provias:UrlBase"] ?? "https://wsgcv.proviasnac.gob.pe/emergenciavial/");
-                c.Timeout = Timeout.InfiniteTimeSpan; // Los tiempos los controla la política de abajo.
-            })
-            .AddResilienceHandler("vias", p => p
-                .AddTimeout(TimeSpan.FromSeconds(12))
-                .AddRetry(new HttpRetryStrategyOptions { MaxRetryAttempts = 1, Delay = TimeSpan.FromMilliseconds(500) })
-                .AddTimeout(TimeSpan.FromSeconds(6)));
     }
 
     private static void AddSenamhi(this IServiceCollection services, IConfiguration config)

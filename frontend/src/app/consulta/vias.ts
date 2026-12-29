@@ -1,9 +1,9 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
-import { catchError, of, startWith, switchMap } from 'rxjs';
-import { ConsultaApi } from '../core/consulta-api';
+import { catchError, from, of, startWith, switchMap } from 'rxjs';
 import { Geometria, Paso, Vias } from '../core/consulta.models';
+import { viales } from '../core/viales';
 import { Icono, Peligro } from './iconos';
 import { distancia, emergenciaSencilla, nombrePropio } from './lenguaje';
 
@@ -82,7 +82,6 @@ export const PASO: Record<Paso, string> = {
   `,
 })
 export class ViasTarjeta {
-  private readonly api = inject(ConsultaApi);
   readonly geometria = input.required<Geometria>();
 
   protected readonly visibles = VISIBLES;
@@ -95,7 +94,7 @@ export class ViasTarjeta {
   protected readonly vias = toSignal(
     toObservable(this.geometria).pipe(
       switchMap((g) =>
-        this.api.vias(g).pipe(
+        from(viales.cercanas(g)).pipe(
           catchError(() => of(null)),
           startWith(undefined),
         ),

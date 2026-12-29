@@ -1,7 +1,6 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ViaCercana, Vias } from '../core/consulta.models';
+import { viales } from '../core/viales';
 import { ViasTarjeta } from './vias';
 
 const PUENTE: ViaCercana = {
@@ -12,17 +11,17 @@ const datos = (emergencias: ViaCercana[], desactualizado = false): Vias => ({ ra
 describe('ViasTarjeta', () => {
   let f: ComponentFixture<ViasTarjeta>;
   const texto = () => (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
-  const responder = async (v: Vias) => {
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/vias').flush(v);
-    await f.whenStable();
-  };
-
-  beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  const crear = async (respuesta: () => Promise<Vias>) => {
+    vi.spyOn(viales, 'cercanas').mockImplementation(respuesta);
     f = TestBed.createComponent(ViasTarjeta);
     f.componentRef.setInput('geometria', { type: 'Point', coordinates: [-80, -4.5] });
     await f.whenStable();
-  });
+    await new Promise((ok) => setTimeout(ok));
+    await f.whenStable();
+  };
+  const responder = (v: Vias) => crear(() => Promise.resolve(v));
+
+  afterEach(() => vi.restoreAllMocks());
 
   it('dice en palabras sencillas qué pasó, dónde y si hay paso', async () => {
     await responder(datos([PUENTE]));
@@ -50,8 +49,7 @@ describe('ViasTarjeta', () => {
   });
 
   it('si falla lo dice', async () => {
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/vias').flush(null, { status: 503, statusText: 'x' });
-    await f.whenStable();
+    await crear(() => Promise.reject(new Error('red')));
     expect(texto()).toContain('No significa que estén libres');
   });
 });

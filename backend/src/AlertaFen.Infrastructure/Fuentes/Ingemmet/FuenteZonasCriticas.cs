@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using AlertaFen.Application.Abstracciones;
-using AlertaFen.Application.Consultas;
 using AlertaFen.Domain.Capas;
 using NetTopologySuite.Geometries;
 
@@ -41,7 +40,7 @@ public sealed class FuenteZonasCriticas(
                 Texto(f.Attributes.Paraje) ?? "Lugar sin nombre",
                 Texto(f.Attributes.Peligro) ?? "Peligro no especificado",
                 Texto(f.Attributes.Distrito),
-                (int)Math.Round(Distancia.Metros(geometria, f.Geometry!.X, f.Geometry.Y))))
+                (int)Math.Round(GeometriaArcGis.DistanciaMetros(geometria, f.Geometry!.X, f.Geometry.Y))))
             .OrderBy(l => l.DistanciaMetros)
             .ToList();
 

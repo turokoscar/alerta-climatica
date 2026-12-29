@@ -1,3 +1,4 @@
+import { viales } from '../core/viales';
 import { TestBed } from '@angular/core/testing';
 import { Lugar, ResultadoCapa } from '../core/consulta.models';
 import { Resultado } from './resultado';
@@ -18,6 +19,9 @@ async function texto(r: Partial<ResultadoCapa>, lugar: Lugar | null = null): Pro
 }
 
 describe('Resultado', () => {
+  // Se prueba en vias.spec.ts; aquí no debe salir a la red.
+  beforeEach(() => void vi.spyOn(viales, 'cercanas').mockReturnValue(new Promise(() => {})));
+
   it('muestra el aviso, su color en palabras y la fecha sin moverla de día', async () => {
     const t = await texto({});
     expect(t).toContain('Lluvia fuerte');

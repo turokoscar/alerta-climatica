@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Clima, ConsultaRespuesta, Coordenada, Geometria, ResultadoCapa, Vias } from './consulta.models';
+import { Clima, ConsultaRespuesta, Coordenada, Geometria, ResultadoCapa } from './consulta.models';
 
 @Injectable({ providedIn: 'root' })
 export class ConsultaApi {
@@ -14,10 +14,6 @@ export class ConsultaApi {
 
   clima(geometria: Geometria): Observable<Clima> {
     return this.http.post<Clima>('/api/v1/clima', { geometria });
-  }
-
-  vias(geometria: Geometria): Observable<Vias> {
-    return this.http.post<Vias>('/api/v1/vias', { geometria });
   }
 }
 

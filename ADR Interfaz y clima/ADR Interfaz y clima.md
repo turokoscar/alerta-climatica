@@ -44,9 +44,10 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
     - Es una copia parcial de respaldo. Confirmar con INGEMMET que la autoriza; si pide retirarla, basta con vaciar la tabla `cuadro_terreno` y quitar `FuenteConCopia`.
 17. **Carreteras afectadas, de Provías Nacional:** tarjeta con lo reportado a menos de 20 km y capa en el mapa.
     - Se usa la lista del visor público `wsgcv.proviasnac.gob.pe/emergenciavial`. Su servicio de mapas ArcGIS se descartó: el 29/12/2026 su dato más reciente era de septiembre.
-    - El servidor descarga la lista del país cada 15 minutos como máximo, solo si alguien consulta. La ubicación de la persona no se envía a Provías.
+    - **La pide el navegador del visitante, no nuestro servidor.** Provías rechaza las conexiones desde fuera del Perú y el VPS está en Canadá (comprobado el 29/12/2026: ninguno de 12 puntos en otros países pudo entrar). El visor permite leerla desde otras páginas (`Access-Control-Allow-Origin: *`).
+    - Se descarga la lista completa del país y la distancia se calcula en el celular: Provías recibe la visita, como los mapas de fondo, pero no el lugar consultado. Quien use la página desde otro país verá "No pudimos consultar las carreteras".
     - Se omiten las obras de prevención y los puntos con paso normal. Las vías cerradas van primero.
-    - Una lista vacía se trata como falla: así responde el visor cuando le falta un parámetro. Si no responde, se usa la copia con su hora, hasta 24 horas.
+    - Una lista vacía se trata como falla: así responde el visor cuando le falta un parámetro. Si no responde, se usa la copia de esa visita, con su hora.
     - No es una API documentada y puede cambiar sin aviso. Pendiente: pedir a Provías Nacional la confirmación de uso.
     - Solo cubre la red vial nacional; se dice en la tarjeta.
 
