@@ -43,7 +43,7 @@
       <span class="ficha h-16 w-16 bg-white text-[#7a3600] [--apoyo:#e0790f]"><app-peligro class="h-11 w-11" [tipo]="a.icono" /></span>
       <div>
         <h3 class="text-xl leading-tight font-bold">{{ a.nombre }}: {{ a.palabra }}</h3>
-        <p class="leading-snug">Hay otro aviso vigente en este lugar.</p>
+        <p class="leading-snug">{{ a.capa.vencido ? 'Es el último aviso: ya venció y aún no tenemos el siguiente.' : 'Hay otro aviso vigente en este lugar.' }}</p>
       </div>
     </section>
   } @else {
@@ -51,7 +51,7 @@
       <span class="ficha h-14 w-14 bg-[#e6f1f4] text-[#4e7f91] [--apoyo:#8fb6c4]"><app-peligro class="h-10 w-10" [tipo]="a.icono" /></span>
       <span>
         @if (a.comprobado) {
-          <strong>{{ a.nombre }}: sin aviso por ahora.</strong> Igual mantente atento.
+          <strong>{{ a.nombre }}: {{ a.capa.vencido ? 'sin aviso en el último reporte' : 'sin aviso por ahora' }}.</strong> Igual mantente atento.
         } @else {
           <strong>{{ a.nombre }}: no pudimos comprobar si hay un aviso vigente.</strong> No significa que no haya peligro.
         }

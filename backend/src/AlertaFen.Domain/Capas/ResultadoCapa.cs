@@ -24,6 +24,8 @@ public sealed record ResultadoCapa
     public DateOnly? FechaDato { get; private init; }
     /// <summary>Fin de la vigencia; solo en los avisos.</summary>
     public DateTimeOffset? VigenteHasta { get; private init; }
+    /// <summary>True si la vigencia terminó y aún no hay un aviso nuevo.</summary>
+    public bool Vencido { get; init; }
     /// <summary>Momento en que la API obtuvo el dato.</summary>
     public DateTimeOffset? ObtenidoEn { get; private init; }
     /// <summary>False si la fuente recortó la respuesta.</summary>

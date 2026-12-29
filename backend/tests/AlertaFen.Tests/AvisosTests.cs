@@ -55,7 +55,7 @@ public sealed class AvisosTests
 
     [Theory]
     [InlineData(null, "2026-12-28", 1)]   // Falta y ya se publicó.
-    [InlineData(null, "2026-12-27", 0)]   // La fuente sigue en ayer.
+    [InlineData(null, "2026-12-27", 1)]   // La fuente sigue en ayer: es el último.
     [InlineData(null, null, 0)]           // Capa vacía.
     [InlineData(1d, "2026-12-28", 0)]     // Descargada hace poco.
     [InlineData(4d, "2026-12-28", 1)]     // Toca refrescar.
@@ -77,19 +77,24 @@ public sealed class AvisosTests
     private static DateTimeOffset Dia29(int hora, int minuto = 0) => new(2026, 12, 29, hora, minuto, 0, TimeSpan.FromHours(-5));
 
     [Theory]
-    [InlineData("lluvia_24h", 10, 59, true)]
-    [InlineData("lluvia_24h", 11, 0, false)]
-    [InlineData("activacion_quebradas", 11, 59, true)]
-    [InlineData("activacion_quebradas", 12, 0, false)]
-    public async Task El_aviso_de_ayer_rige_hasta_cumplir_su_vigencia(string capa, int hora, int minuto, bool vigente)
+    [InlineData("lluvia_24h", 29, 10, 59, false)]
+    [InlineData("lluvia_24h", 29, 11, 0, true)]
+    [InlineData("activacion_quebradas", 29, 11, 59, false)]
+    [InlineData("activacion_quebradas", 29, 12, 0, true)]
+    [InlineData("lluvia_24h", 30, 10, 59, true)]
+    [InlineData("lluvia_24h", 30, 11, 0, null)] // Un día después de vencer ya no se usa.
+    public async Task Usa_el_ultimo_aviso_hasta_que_salga_el_siguiente(string capa, int dia, int hora, int minuto, bool? vencido)
     {
-        var ahora = Dia29(hora, minuto);
-        var repo = new RepositorioFalso { Aviso = new(ahora.AddHours(-1), [3]) };
-        var r = await new FuenteAvisos(CatalogoCapas.Todas.Single(c => c.Id == capa), repo,
-            Options.Create(new AvisosOpciones()), new Reloj(ahora)).ConsultarAsync(Lugar, null, default);
-        Assert.Equal(vigente ? EstadoDato.Ok : EstadoDato.NoDisponible, r.Estado);
-        Assert.Equal(vigente ? Dia29(capa == "lluvia_24h" ? 11 : 12) : null, r.VigenteHasta);
-        Assert.Equal(vigente ? Hoy : null, r.FechaDato);
+        var ahora = Dia29(hora, minuto).AddDays(dia - 29);
+        foreach (int[] niveles in new int[][] { [3], [] })
+        {
+            var repo = new RepositorioFalso { Aviso = new(ahora.AddHours(-1), niveles) };
+            var r = await new FuenteAvisos(CatalogoCapas.Todas.Single(c => c.Id == capa), repo,
+                Options.Create(new AvisosOpciones()), new Reloj(ahora)).ConsultarAsync(Lugar, null, default);
+            Assert.Equal(vencido is null ? EstadoDato.NoDisponible : niveles.Length > 0 ? EstadoDato.Ok : EstadoDato.SinDato, r.Estado);
+            Assert.Equal(vencido ?? false, r.Vencido);
+            Assert.Equal(vencido is null ? null : Dia29(capa == "lluvia_24h" ? 11 : 12), r.VigenteHasta);
+        }
     }
 
     [Theory]
@@ -97,14 +102,17 @@ public sealed class AvisosTests
     [InlineData(8, 1d, "2026-12-28", 0)]    // Aún rige y ya está guardado.
     [InlineData(8, 4d, "2026-12-28", 1)]    // Aún rige y toca refrescar.
     [InlineData(8, 1d, "2026-12-29", 1)]    // Salió uno nuevo: no se espera a que venza el anterior.
-    [InlineData(11, null, "2026-12-28", 0)] // Ya venció.
-    public async Task Por_la_manana_conserva_el_aviso_de_ayer(int hora, double? horas, string publicada, int guardados)
+    [InlineData(15, null, "2026-12-28", 1)] // Venció, pero es el último.
+    [InlineData(15, 1d, "2026-12-28", 0)]
+    [InlineData(15, null, "2026-12-27", 0)] // Demasiado antiguo.
+    [InlineData(8, 4d, "2026-12-27", 0)]    // La fuente retrocedió.
+    public async Task Conserva_el_ultimo_aviso(int hora, double? horas, string publicada, int guardados)
     {
         var ahora = Dia29(hora);
         var repo = new RepositorioFalso { Aviso = horas is { } h ? new(ahora.AddHours(-h), []) : null };
         await Ingesta(repo, ahora, new DescargaFalsa(publicada)).EjecutarAsync(default);
         Assert.Equal(guardados, repo.Guardados);
-        if (guardados > 0) Assert.Equal(Hoy, repo.Desde);
+        if (guardados > 0) Assert.True(repo.Desde <= Hoy); // No borra el aviso en uso.
     }
 
     private const string Zona = """{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77,-12],[-76,-12],[-76,-11],[-77,-12]]]},"properties":{"nivel":"Nivel 3","fecha":"2026-12-28Z"}}""";

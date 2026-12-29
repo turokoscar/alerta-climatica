@@ -5,7 +5,7 @@ import { Resultado } from './resultado';
 
 const base: ResultadoCapa = {
   tema: 'lluvia_24h', nombre: 'Lluvia', tipo: 'aviso', fuente: 'SENAMHI', escala: null, estado: 'ok',
-  motivo: null, niveles: [{ codigo: 3, etiqueta: 'Nivel 3' }], lugares: [], fechaDato: '2026-12-28', vigenteHasta: '2026-12-29T11:00:00-05:00', obtenidoEn: null, completo: true,
+  motivo: null, niveles: [{ codigo: 3, etiqueta: 'Nivel 3' }], lugares: [], fechaDato: '2026-12-28', vigenteHasta: '2026-12-29T11:00:00-05:00', vencido: false, obtenidoEn: null, completo: true,
 };
 
 async function texto(r: Partial<ResultadoCapa>, lugar: Lugar | null = null): Promise<string> {
@@ -25,7 +25,7 @@ describe('Resultado', () => {
   it('muestra el aviso, su color en palabras y la fecha sin moverla de día', async () => {
     const t = await texto({});
     expect(t).toContain('Lluvia fuerte');
-    expect(t).toContain('Aviso naranja de SENAMHI, vigente hasta las 11:00 del martes 29 de diciembre.');
+    expect(t).toContain('Aviso de SENAMHI: naranja. Vigente hasta las 11:00 del martes 29 de diciembre.');
     expect(t).toContain('Qué hacer ahora');
     expect(t).toContain('SENAMHI, 28/12/2026');
     expect(t).toContain('Aviso legal');
@@ -37,11 +37,21 @@ describe('Resultado', () => {
   });
 
   it('sin aviso o sin copia de hoy no tranquiliza', async () => {
-    expect(await texto({ estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] })).toContain('puede haber peligro. Esta información vale hasta las 11:00 del martes 29');
+    expect(await texto({ estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] })).toContain('puede haber peligro. Vigente hasta las 11:00 del martes 29');
     const t = await texto({ estado: 'no_disponible', niveles: [], fechaDato: null });
     expect(t).toContain('No pudimos comprobar todos los avisos');
     expect(t).not.toContain('Por ahora no hay aviso');
     expect(t).not.toContain('no_disponible');
+  });
+
+  it('sin aviso nuevo usa el último y dice que venció', async () => {
+    const t = await texto({ vencido: true });
+    expect(t).toContain('Lluvia fuerte');
+    expect(t).toContain('Último aviso de SENAMHI: naranja. Venció a las 11:00 del martes 29 de diciembre y aún no tenemos el siguiente.');
+    const sin = await texto({ vencido: true, estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] });
+    expect(sin).toContain('Sin aviso en el último reporte');
+    expect(sin).toContain('El aviso de lluvia venció a las 11:00');
+    expect(sin).not.toContain('No pudimos comprobar');
   });
 
   it('muestra tres lugares y guarda el resto', async () => {

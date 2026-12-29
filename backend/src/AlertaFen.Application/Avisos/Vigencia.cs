@@ -13,11 +13,14 @@ public static class Vigencia
     public static DateTimeOffset Fin(string capaId, DateOnly fecha) =>
         new(fecha.AddDays(1), new TimeOnly(HoraFin(capaId), 0), HoraPeru.Desfase);
 
-    /// <summary>Fechas de los avisos que aún rigen, del más nuevo al más antiguo.</summary>
-    public static IReadOnlyList<DateOnly> FechasVigentes(this TimeProvider reloj, string capaId)
+    /// <summary>
+    /// Fechas de los avisos que se pueden mostrar, del más nuevo al más antiguo. Si SENAMHI se demora en publicar,
+    /// se sigue usando el último, marcado como vencido, hasta 24 horas después de su vencimiento.
+    /// </summary>
+    public static IReadOnlyList<DateOnly> FechasUtiles(this TimeProvider reloj, string capaId)
     {
         var hoy = reloj.Hoy();
         var ayer = hoy.AddDays(-1);
-        return reloj.GetUtcNow() < Fin(capaId, ayer) ? [hoy, ayer] : [hoy];
+        return reloj.GetUtcNow() < Fin(capaId, ayer) ? [hoy, ayer, ayer.AddDays(-1)] : [hoy, ayer];
     }
 }

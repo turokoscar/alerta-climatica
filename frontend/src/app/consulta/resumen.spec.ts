@@ -3,7 +3,7 @@ import { COLORES, resumir } from './resumen';
 
 const capa = (tema: string, r: Partial<ResultadoCapa>): ResultadoCapa => ({
   tema, nombre: tema, tipo: 'aviso', fuente: 'SENAMHI', escala: null, estado: 'ok', motivo: null,
-  niveles: [], lugares: [], fechaDato: '2026-12-28', vigenteHasta: '2026-12-29T11:00:00-05:00', obtenidoEn: null, completo: true, ...r,
+  niveles: [], lugares: [], fechaDato: '2026-12-28', vigenteHasta: '2026-12-29T11:00:00-05:00', vencido: false, obtenidoEn: null, completo: true, ...r,
 });
 const nivel = (codigo: number): Partial<ResultadoCapa> => ({ niveles: [{ codigo, etiqueta: '' }] });
 const SIN_AVISO: Partial<ResultadoCapa> = { estado: 'sin_dato', motivo: 'sin_cruce' };

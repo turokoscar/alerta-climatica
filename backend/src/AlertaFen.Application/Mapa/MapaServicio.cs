@@ -16,10 +16,10 @@ public sealed class MapaServicio(
 {
     public async Task<IReadOnlyList<FormaAviso>> AvisoAsync(string capaId, Cuadro cuadro, CancellationToken ct)
     {
-        foreach (var fecha in reloj.FechasVigentes(capaId))
+        foreach (var fecha in reloj.FechasUtiles(capaId))
             if (await avisos.ObtenerAsync(capaId, fecha, cuadro, ct) is { } formas) return formas;
-        // Sin copia vigente se informa la falla: un mapa vacío se leería como "no hay aviso".
-        throw new FuenteNoDisponibleException("No tenemos un aviso vigente.");
+        // Sin copia utilizable se informa la falla: un mapa vacío se leería como "no hay aviso".
+        throw new FuenteNoDisponibleException("No tenemos un aviso reciente.");
     }
 
     public Task<byte[]?> TerrenoAsync(string capaId, Cuadro cuadro, CancellationToken ct) =>
