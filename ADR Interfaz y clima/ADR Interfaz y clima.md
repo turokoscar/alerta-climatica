@@ -35,10 +35,9 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
     - Los avisos se pintan desde nuestra base de datos. Las imágenes de INGEMMET pasan por la API, que guarda copia (decisión 16), y aparecen desde el nivel de acercamiento 10: más lejos tardaban hasta 20 segundos.
     - Si una capa falla, se dice. Un mapa sin color nunca se presenta como falta de peligro.
     - Fondos: calles (OpenStreetMap), relieve (OpenTopoMap) y satélite (Sentinel-2 de EOX, CC BY-NC-SA, uso no comercial). No se usan los de Esri del prototipo porque sus condiciones para esta aplicación no están claras.
-15. **Si falta un aviso de SENAMHI, el pronóstico de lluvia sube debajo de la cabecera.** Dice "Es un pronóstico, no un aviso oficial", no usa los colores de aviso y enlaza a SENAMHI. Un aviso vencido nunca se muestra como vigente.
-    - **Si SENAMHI aún no publica el siguiente, se sigue usando el último** (lluvia y huaicos), con el texto "Último aviso" y la hora en que venció. Se deja de usar 24 horas después de vencer.
+15. **Si falta un aviso de SENAMHI, el pronóstico de lluvia sube debajo de la cabecera.** Dice "Es un pronóstico, no un aviso oficial", no usa los colores de aviso y enlaza a SENAMHI.
+    - **Si SENAMHI aún no publica el siguiente, se sigue usando el último** (lluvia y huaicos): mientras no haya otro, es el válido. La pantalla solo muestra su fecha, sin decir que venció. Se deja de usar 24 horas después de vencer.
     - **Los avisos rigen 24 horas, no el día calendario** (cambio del 29/12/2026). [SENAMHI](https://observatorio.senamhi.gob.pe/avisos/aviso-lluvias-intensas-24h) emite el de lluvia a las 11:00 e indica "24 horas desde la emisión": vence a las 11:00 del día siguiente. El de huaicos vence a las 12:00, según [un aviso de diciembre de 2024](https://andina.pe/agencia/noticia-urgente-alerta-lluvias-precipitaciones-sierra-lima-podrian-activar-quebradas-1011695.aspx); falta confirmarlo con SENAMHI. La capa solo trae la fecha: si SENAMHI cambia la hora, se ajusta en `Vigencia.cs`.
-    - La pantalla dice hasta qué hora rige.
 16. **Copia del terreno de INGEMMET, para cuando no responda** (el 29/12/2026 pidió autorización durante unos minutos).
     - Se guardan cuadros fijos del mapa de unos 5 km, con el día y sin la hora. No se guardan puntos ni zonas de las personas.
     - Se guardan solo los cuadros consultados o vistos; no se descarga el mapa completo, que tiene casi 7 millones de polígonos. Donde nadie consultó antes, sigue apareciendo "No se pudo consultar".
@@ -60,7 +59,7 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
 | --- | --- | --- |
 | Uno o ambos con nivel | El de mayor nivel. El otro va en la tarjeta siguiente | El del nivel |
 | Ambos con el mismo nivel | "Lluvia y huaicos: fuerte" | El del nivel |
-| Ambos consultados, sin aviso | "Por ahora no hay aviso"; con un aviso vencido, "Sin aviso en el último reporte" | Celeste |
+| Ambos consultados, sin aviso | "Por ahora no hay aviso" | Celeste |
 | Sin nivel, y al menos uno no disponible o sin clasificar | "No pudimos comprobar todos los avisos" | Gris, con "Volver a intentar" |
 | Con nivel, pero la copia está desactualizada | El del nivel, con "La fuente no respondió; dato de las HH:MM" | El del nivel |
 

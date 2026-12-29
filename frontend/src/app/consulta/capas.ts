@@ -176,8 +176,8 @@ function carreteras(alFallar: () => void): L.Layer {
 
 /** Los colores del terreno son los de la leyenda oficial de INGEMMET. */
 export const CAPAS: readonly CapaMapa[] = [
-  { id: 'lluvia', grupo: 'Ahora', nombre: 'Último aviso de lluvia', leyenda: AVISO, zoomMinimo: 4, crear: aviso('lluvia_24h', 4) },
-  { id: 'huaicos', grupo: 'Ahora', nombre: 'Último aviso de huaicos', leyenda: AVISO, zoomMinimo: 7, crear: aviso('activacion_quebradas', 7) },
+  { id: 'lluvia', grupo: 'Ahora', nombre: 'Aviso de lluvia', leyenda: AVISO, zoomMinimo: 4, crear: aviso('lluvia_24h', 4) },
+  { id: 'huaicos', grupo: 'Ahora', nombre: 'Aviso de huaicos', leyenda: AVISO, zoomMinimo: 7, crear: aviso('activacion_quebradas', 7) },
   {
     id: 'carreteras',
     grupo: 'Ahora',

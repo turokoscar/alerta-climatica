@@ -57,11 +57,11 @@ export function resumir(resultados: readonly ResultadoCapa[]): Resumen {
   const avisos = resultados
     .filter((r) => r.tipo === 'aviso')
     .map(leer)
-    .sort((a, b) => (b.nivel ?? 0) - (a.nivel ?? 0) || +a.capa.vencido - +b.capa.vencido);
+    .sort((a, b) => (b.nivel ?? 0) - (a.nivel ?? 0));
   const [primero, segundo] = avisos;
 
   if (primero?.nivel) {
-    if (segundo?.nivel === primero.nivel && segundo.capa.vencido === primero.capa.vencido) {
+    if (segundo?.nivel === primero.nivel) {
       const titulo = `Lluvia y huaicos: nivel ${MASCULINO[primero.nivel]}`;
       return { tono: primero.nivel, titulo, principal: primero, otros: [] };
     }
@@ -69,8 +69,7 @@ export function resumir(resultados: readonly ResultadoCapa[]): Resumen {
     return { tono: primero.nivel, titulo, principal: primero, otros: avisos.slice(1) };
   }
   if (avisos.length && avisos.every((a) => a.comprobado)) {
-    const titulo = avisos.some((a) => a.capa.vencido) ? 'Sin aviso en el último reporte' : 'Por ahora no hay aviso';
-    return { tono: 'sin_aviso', titulo, principal: null, otros: [] };
+    return { tono: 'sin_aviso', titulo: 'Por ahora no hay aviso', principal: null, otros: [] };
   }
   return { tono: 'sin_comprobar', titulo: 'No pudimos comprobar todos los avisos', principal: null, otros: avisos };
 }

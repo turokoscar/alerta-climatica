@@ -63,26 +63,17 @@ export class Resultado {
   protected readonly bajada = computed(() => {
     const { tono, principal } = this.resumen();
     if (tono === 'sin_aviso')
-      return 'Ni de lluvia ni de huaicos, para este lugar. Igual mantente atento: puede haber peligro.' + this.vigencia();
+      return `Ni de lluvia ni de huaicos, según SENAMHI${this.fechaAviso()}. Igual mantente atento: puede haber peligro.`;
     if (!principal?.nivel) return 'Vuelve a intentar en unos minutos. No significa que no haya peligro.';
     const { capa, nivel } = principal;
     const zona = capa.niveles.length > 1 ? ' Es el nivel más alto dentro de la zona.' : '';
-    return `${capa.vencido ? 'Último aviso' : 'Aviso'} de SENAMHI: ${COLOR_NIVEL[nivel]}.${this.vigencia()}${zona}`;
+    return `Aviso ${COLOR_NIVEL[nivel]} de SENAMHI${this.fechaAviso(capa)}.${zona}`;
   });
 
-  /** Hasta cuándo vale lo que dice la cabecera: si reúne dos avisos, hasta que venza el primero. */
-  private vigencia(): string {
-    const { principal, otros } = this.resumen();
-    const primero = this.respuesta()
-      .resultados.filter((r) => r.vigenteHasta && (!principal || !otros.length || r === principal.capa))
-      .sort((a, b) => a.vigenteHasta!.localeCompare(b.vigenteHasta!))[0];
-    if (!primero) return '';
-    // Llega con la hora de Perú: se lee tal cual para no moverla.
-    const hasta = primero.vigenteHasta!;
-    const cuando = `las ${hasta.slice(11, 16)} del ${this.fechaLarga(hasta.slice(0, 10))}`;
-    if (!primero.vencido) return ` Vigente hasta ${cuando}.`;
-    const cual = principal ? 'Venció' : `El aviso de ${primero.nombre.toLowerCase()} venció`;
-    return ` ${cual} a ${cuando} y aún no tenemos el siguiente.`;
+  /** Fecha del aviso; sin uno en particular, la más antigua de los consultados. */
+  private fechaAviso(capa?: ResultadoCapa): string {
+    const fecha = capa ? capa.fechaDato : this.respuesta().resultados.map((r) => r.fechaDato).filter((f) => !!f).sort()[0];
+    return fecha ? `, ${this.fechaLarga(fecha)}` : '';
   }
 
   /** Presente si la fuente dejó de responder y se muestra la última copia. */
@@ -91,7 +82,7 @@ export class Resultado {
     return capa?.estado === 'desactualizado' && capa.obtenidoEn ? this.hora(capa.obtenidoEn) : '';
   });
 
-  protected readonly faltaAviso = computed(() => this.resumen().otros.some((a) => !a.comprobado) || this.respuesta().resultados.some((r) => r.vencido));
+  protected readonly faltaAviso = computed(() => this.resumen().otros.some((a) => !a.comprobado));
 
   private readonly capasTerreno = computed(() => {
     const t = this.terreno();

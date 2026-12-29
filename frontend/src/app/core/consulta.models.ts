@@ -61,10 +61,6 @@ export interface ResultadoCapa {
   niveles: { codigo: number; etiqueta: string }[];
   lugares: { nombre: string; peligro: string; distrito: string | null; distanciaMetros: number }[];
   fechaDato: string | null;
-  /** Fin de la vigencia, con la hora de Perú; solo en los avisos. */
-  vigenteHasta: string | null;
-  /** Terminó su vigencia y aún no hay un aviso nuevo. */
-  vencido: boolean;
   obtenidoEn: string | null;
   completo: boolean;
 }

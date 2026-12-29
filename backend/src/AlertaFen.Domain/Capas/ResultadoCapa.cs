@@ -22,10 +22,6 @@ public sealed record ResultadoCapa
     public IReadOnlyList<LugarCercano> Lugares { get; private init; } = [];
     /// <summary>Fecha declarada por la entidad; null si no la informa.</summary>
     public DateOnly? FechaDato { get; private init; }
-    /// <summary>Fin de la vigencia; solo en los avisos.</summary>
-    public DateTimeOffset? VigenteHasta { get; private init; }
-    /// <summary>True si la vigencia terminó y aún no hay un aviso nuevo.</summary>
-    public bool Vencido { get; init; }
     /// <summary>Momento en que la API obtuvo el dato.</summary>
     public DateTimeOffset? ObtenidoEn { get; private init; }
     /// <summary>False si la fuente recortó la respuesta.</summary>
@@ -33,7 +29,7 @@ public sealed record ResultadoCapa
 
     public static ResultadoCapa ConDato(
         Capa capa, IReadOnlyList<NivelPeligro> niveles, DateTimeOffset obtenidoEn,
-        DateOnly? fechaDato = null, DateTimeOffset? vigenteHasta = null, bool desactualizado = false, bool completo = true)
+        DateOnly? fechaDato = null, bool desactualizado = false, bool completo = true)
     {
         if (niveles.Count == 0)
             throw new ArgumentException("Un resultado con dato necesita al menos un nivel.", nameof(niveles));
@@ -45,7 +41,6 @@ public sealed record ResultadoCapa
             Niveles = niveles,
             ObtenidoEn = obtenidoEn,
             FechaDato = fechaDato,
-            VigenteHasta = vigenteHasta,
             Completo = completo
         };
     }
@@ -64,11 +59,11 @@ public sealed record ResultadoCapa
 
     public static ResultadoCapa SinDato(
         Capa capa, MotivoSinDato motivo, DateTimeOffset obtenidoEn,
-        DateOnly? fechaDato = null, DateTimeOffset? vigenteHasta = null) =>
+        DateOnly? fechaDato = null) =>
         new()
         {
             Capa = capa, Estado = EstadoDato.SinDato, Motivo = motivo, ObtenidoEn = obtenidoEn,
-            FechaDato = fechaDato, VigenteHasta = vigenteHasta
+            FechaDato = fechaDato
         };
 
     public static ResultadoCapa NoDisponible(Capa capa) =>

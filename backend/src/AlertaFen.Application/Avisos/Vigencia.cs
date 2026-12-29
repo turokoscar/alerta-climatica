@@ -10,12 +10,12 @@ public static class Vigencia
 {
     private static int HoraFin(string capaId) => capaId == CatalogoCapas.ActivacionQuebradas.Id ? 12 : 11;
 
-    public static DateTimeOffset Fin(string capaId, DateOnly fecha) =>
+    private static DateTimeOffset Fin(string capaId, DateOnly fecha) =>
         new(fecha.AddDays(1), new TimeOnly(HoraFin(capaId), 0), HoraPeru.Desfase);
 
     /// <summary>
     /// Fechas de los avisos que se pueden mostrar, del más nuevo al más antiguo. Si SENAMHI se demora en publicar,
-    /// se sigue usando el último, marcado como vencido, hasta 24 horas después de su vencimiento.
+    /// vale el último, hasta 24 horas después de su vencimiento.
     /// </summary>
     public static IReadOnlyList<DateOnly> FechasUtiles(this TimeProvider reloj, string capaId)
     {

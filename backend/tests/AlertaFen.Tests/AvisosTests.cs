@@ -77,13 +77,12 @@ public sealed class AvisosTests
     private static DateTimeOffset Dia29(int hora, int minuto = 0) => new(2026, 12, 29, hora, minuto, 0, TimeSpan.FromHours(-5));
 
     [Theory]
-    [InlineData("lluvia_24h", 29, 10, 59, false)]
-    [InlineData("lluvia_24h", 29, 11, 0, true)]
-    [InlineData("activacion_quebradas", 29, 11, 59, false)]
-    [InlineData("activacion_quebradas", 29, 12, 0, true)]
+    [InlineData("lluvia_24h", 29, 15, 0, true)]
     [InlineData("lluvia_24h", 30, 10, 59, true)]
-    [InlineData("lluvia_24h", 30, 11, 0, null)] // Un día después de vencer ya no se usa.
-    public async Task Usa_el_ultimo_aviso_hasta_que_salga_el_siguiente(string capa, int dia, int hora, int minuto, bool? vencido)
+    [InlineData("lluvia_24h", 30, 11, 0, false)] // Un día después de vencer ya no se usa.
+    [InlineData("activacion_quebradas", 30, 11, 59, true)]
+    [InlineData("activacion_quebradas", 30, 12, 0, false)]
+    public async Task Usa_el_ultimo_aviso_hasta_que_salga_el_siguiente(string capa, int dia, int hora, int minuto, bool usa)
     {
         var ahora = Dia29(hora, minuto).AddDays(dia - 29);
         foreach (int[] niveles in new int[][] { [3], [] })
@@ -91,9 +90,8 @@ public sealed class AvisosTests
             var repo = new RepositorioFalso { Aviso = new(ahora.AddHours(-1), niveles) };
             var r = await new FuenteAvisos(CatalogoCapas.Todas.Single(c => c.Id == capa), repo,
                 Options.Create(new AvisosOpciones()), new Reloj(ahora)).ConsultarAsync(Lugar, null, default);
-            Assert.Equal(vencido is null ? EstadoDato.NoDisponible : niveles.Length > 0 ? EstadoDato.Ok : EstadoDato.SinDato, r.Estado);
-            Assert.Equal(vencido ?? false, r.Vencido);
-            Assert.Equal(vencido is null ? null : Dia29(capa == "lluvia_24h" ? 11 : 12), r.VigenteHasta);
+            Assert.Equal(!usa ? EstadoDato.NoDisponible : niveles.Length > 0 ? EstadoDato.Ok : EstadoDato.SinDato, r.Estado);
+            Assert.Equal(usa ? Hoy : null, r.FechaDato);
         }
     }
 
