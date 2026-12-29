@@ -24,6 +24,29 @@ namespace AlertaFen.Infrastructure.Persistencia.Migraciones
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AlertaFen.Domain.Avisos.AvisoMeteorologico", b =>
+                {
+                    b.Property<int>("Anio")
+                        .HasColumnType("integer")
+                        .HasColumnName("anio");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero");
+
+                    b.Property<bool>("EsLluvia")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_lluvia");
+
+                    b.Property<DateTimeOffset>("RevisadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revisado_en");
+
+                    b.HasKey("Anio", "Numero");
+
+                    b.ToTable("aviso_meteorologico", (string)null);
+                });
+
             modelBuilder.Entity("AlertaFen.Domain.Avisos.EmisionAviso", b =>
                 {
                     b.Property<int>("Id")

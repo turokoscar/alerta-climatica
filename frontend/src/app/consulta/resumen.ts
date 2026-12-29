@@ -15,7 +15,7 @@ export const COLORES: Record<Tono, { fondo: string; texto: string }> = {
 };
 
 export const COLOR_NIVEL: Record<Nivel, string> = { 2: 'amarillo', 3: 'naranja', 4: 'rojo' };
-const FEMENINO: Record<Nivel, string> = { 2: 'moderada', 3: 'fuerte', 4: 'extrema' };
+export const FEMENINO: Record<Nivel, string> = { 2: 'moderada', 3: 'fuerte', 4: 'extrema' };
 const MASCULINO: Record<Nivel, string> = { 2: 'moderado', 3: 'fuerte', 4: 'extremo' };
 
 export interface Aviso {

@@ -33,7 +33,7 @@ Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrar
 
 **Provías Nacional** (carreteras afectadas): la lista la pide el navegador del visitante (`frontend/src/app/core/viales.ts`), porque Provías rechaza las conexiones desde fuera del Perú. Su dirección está permitida en `frontend/nginx.conf`.
 
-**SENAMHI** (lluvia y huaicos): la propia API descarga los avisos en segundo plano y los guarda en PostGIS. Los tiempos se cambian en la sección `Avisos`; con `Avisos__IngestaActiva=false` se desactiva.
+**SENAMHI** (lluvia y huaicos de 24 horas, y avisos meteorológicos de lluvia): la propia API descarga los avisos en segundo plano y los guarda en PostGIS. Los tiempos se cambian en la sección `Avisos`; con `Avisos__IngestaActiva=false` se desactiva.
 
 ## Frontend
 

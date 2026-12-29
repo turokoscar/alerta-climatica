@@ -34,5 +34,7 @@ public static class HoraPeru
     internal static readonly TimeSpan Desfase = TimeSpan.FromHours(-5);
 
     public static DateOnly Hoy(this TimeProvider reloj) =>
-        DateOnly.FromDateTime(reloj.GetUtcNow().ToOffset(Desfase).DateTime);
+        Dia(reloj.GetUtcNow());
+
+    public static DateOnly Dia(DateTimeOffset momento) => DateOnly.FromDateTime(momento.ToOffset(Desfase).DateTime);
 }

@@ -60,6 +60,24 @@
   }
 }
 
+@if (proximos().length) {
+  <section class="mt-6">
+    <h3 class="text-xl font-bold">Próximos días</h3>
+    <ul class="mt-3 space-y-2.5">
+      @for (p of proximos(); track p.fecha) {
+        <li class="flex items-center gap-3.5 rounded-2xl p-3" [style.background-color]="colores[p.nivel].fondo" [style.color]="colores[p.nivel].texto">
+          <span class="ficha h-12 w-12 bg-white text-[#7a3600] [--apoyo:#e0790f]"><app-peligro class="h-9 w-9" tipo="lluvia" /></span>
+          <div class="leading-snug">
+            <strong class="block text-lg leading-tight">{{ p.texto }}</strong>
+            <span class="block first-letter:uppercase">{{ p.dia }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+    <p class="mt-2 text-sm text-suave">Avisos meteorológicos de SENAMHI.</p>
+  </section>
+}
+
 @if (faltaAviso()) {
   <ng-container [ngTemplateOutlet]="clima" />
 }

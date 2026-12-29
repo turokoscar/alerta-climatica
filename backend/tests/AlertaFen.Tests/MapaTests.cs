@@ -69,6 +69,7 @@ public sealed class MapaTests(WebApplicationFactory<Program> fabrica) : IClassFi
     private sealed class Avisos(IReadOnlyList<FormaAviso>? formas) : IMapaAvisos
     {
         public Task<IReadOnlyList<FormaAviso>?> ObtenerAsync(string c, DateOnly f, Cuadro q, CancellationToken ct) => Task.FromResult(formas);
+        public Task<IReadOnlyList<FormaAviso>?> MeteorologicosAsync(DateOnly f, Cuadro q, CancellationToken ct) => Task.FromResult<IReadOnlyList<FormaAviso>?>(null);
     }
 
     private sealed class SinCopia : ICopiaTerreno

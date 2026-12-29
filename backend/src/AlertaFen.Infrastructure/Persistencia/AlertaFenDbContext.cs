@@ -10,6 +10,7 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
     public DbSet<LimiteNacional> LimiteNacional => Set<LimiteNacional>();
     public DbSet<Distrito> Distritos => Set<Distrito>();
     public DbSet<EmisionAviso> Emisiones => Set<EmisionAviso>();
+    public DbSet<AvisoMeteorologico> Meteorologicos => Set<AvisoMeteorologico>();
     public DbSet<CuadroTerreno> CuadrosTerreno => Set<CuadroTerreno>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -42,6 +43,15 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
             e.Property(x => x.VerificadoEn).HasColumnName("verificado_en");
             e.HasIndex(x => new { x.CapaId, x.Fecha }).IsUnique();
             e.HasMany(x => x.Zonas).WithOne().HasForeignKey(z => z.EmisionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<AvisoMeteorologico>(e =>
+        {
+            e.ToTable("aviso_meteorologico");
+            e.HasKey(x => new { x.Anio, x.Numero });
+            e.Property(x => x.Anio).HasColumnName("anio");
+            e.Property(x => x.Numero).HasColumnName("numero");
+            e.Property(x => x.EsLluvia).HasColumnName("es_lluvia");
+            e.Property(x => x.RevisadoEn).HasColumnName("revisado_en");
         });
         b.Entity<CuadroTerreno>(e =>
         {

@@ -10,6 +10,9 @@ public sealed record NivelPeligro(int Codigo, string Etiqueta);
 /// <summary>Lugar peligroso inventariado cerca de la consulta. La distancia es 0 si está dentro del área.</summary>
 public sealed record LugarCercano(string Nombre, string Peligro, string? Distrito, int DistanciaMetros);
 
+/// <summary>Nivel anunciado para un día futuro.</summary>
+public sealed record AvisoProximo(DateOnly Fecha, int Nivel);
+
 /// <summary>Resultado de una capa. Solo se crea con los métodos de fábrica, que impiden estados contradictorios.</summary>
 public sealed record ResultadoCapa
 {
@@ -20,6 +23,8 @@ public sealed record ResultadoCapa
     public MotivoSinDato? Motivo { get; private init; }
     public IReadOnlyList<NivelPeligro> Niveles { get; private init; } = [];
     public IReadOnlyList<LugarCercano> Lugares { get; private init; } = [];
+    /// <summary>Solo en los avisos: días siguientes con aviso ya publicado.</summary>
+    public IReadOnlyList<AvisoProximo> Proximos { get; init; } = [];
     /// <summary>Fecha declarada por la entidad; null si no la informa.</summary>
     public DateOnly? FechaDato { get; private init; }
     /// <summary>Momento en que la API obtuvo el dato.</summary>

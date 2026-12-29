@@ -58,7 +58,10 @@ public static class DependencyInjection
     {
         services.Configure<AvisosOpciones>(config.GetSection(AvisosOpciones.Seccion));
         services.AddSingleton<IAvisosRepositorio, AvisosRepositorio>();
+        services.AddSingleton<IMeteorologicosRepositorio, MeteorologicosRepositorio>();
+        services.AddSingleton<IDescargaMeteorologicos, DescargaMeteorologicosSenamhi>();
         services.AddScoped<IngestaAvisos>();
+        services.AddScoped<IngestaMeteorologicos>();
         services.AddHostedService<TrabajadorAvisos>();
         services.AddHttpClient(DescargaAvisosSenamhi.Cliente, c =>
             {
@@ -90,8 +93,16 @@ public static class DependencyInjection
         {
             services.AddScoped<IDescargaAvisos>(sp =>
                 new DescargaAvisosSenamhi(sp.GetRequiredService<IHttpClientFactory>(), capa.Id, capaWfs));
-            services.AddScoped<IFuenteCapa>(sp => new FuenteAvisos(capa, sp.GetRequiredService<IAvisosRepositorio>(),
-                sp.GetRequiredService<IOptions<AvisosOpciones>>(), sp.GetRequiredService<TimeProvider>()));
+            services.AddScoped<IFuenteCapa>(sp =>
+            {
+                var opciones = sp.GetRequiredService<IOptions<AvisosOpciones>>();
+                var reloj = sp.GetRequiredService<TimeProvider>();
+                var fuente = new FuenteAvisos(capa, sp.GetRequiredService<IAvisosRepositorio>(), opciones, reloj);
+                return capa == CatalogoCapas.Lluvia24h
+                    ? new FuenteLluvia(fuente, sp.GetRequiredService<IMeteorologicosRepositorio>(), opciones, reloj,
+                        sp.GetRequiredService<ILogger<FuenteLluvia>>())
+                    : fuente;
+            });
         }
     }
 

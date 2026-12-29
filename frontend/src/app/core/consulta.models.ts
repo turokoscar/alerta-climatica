@@ -60,6 +60,8 @@ export interface ResultadoCapa {
   motivo: string | null;
   niveles: { codigo: number; etiqueta: string }[];
   lugares: { nombre: string; peligro: string; distrito: string | null; distanciaMetros: number }[];
+  /** Días siguientes con aviso ya publicado. */
+  proximos?: { fecha: string; nivel: number }[];
   fechaDato: string | null;
   obtenidoEn: string | null;
   completo: boolean;

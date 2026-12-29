@@ -44,6 +44,14 @@ describe('Resultado', () => {
     expect(t).not.toContain('no_disponible');
   });
 
+  it('muestra los avisos de los próximos días', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-30T03:00:00Z'), toFake: ['Date'] }); // Todavía 29 en Perú.
+    const t = await texto({ proximos: [{ fecha: '2026-12-30', nivel: 4 }, { fecha: '2026-12-31', nivel: 2 }] });
+    vi.useRealTimers();
+    expect(t).toMatch(/Próximos días\s*Lluvia extrema\s*Mañana, miércoles 30 de diciembre\s*Lluvia moderada\s*jueves 31 de diciembre/);
+    expect(await texto({})).not.toContain('Próximos días');
+  });
+
   it('muestra tres lugares y guarda el resto', async () => {
     const lugar = { nombre: 'Quebrada Quirio', peligro: 'Flujo de detritos', distrito: 'Chosica', distanciaMetros: 420 };
     const t = await texto({ tipo: 'terreno', niveles: [], lugares: Array(5).fill(lugar) });

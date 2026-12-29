@@ -87,7 +87,7 @@ Capas WFS en `https://idesep.senamhi.gob.pe/geoserver/{espacio}/ows`, probadas e
 | `g_prono_pp_24h:view_aviso24h` | Peligro por lluvia, 24 horas | 15 polígonos con fecha del día. La consulta por punto funciona |
 | `g_acti_quebrada:view_av_activ_qdra` | Posible activación de quebradas (huaicos) por distrito | 11 964 polígonos con fecha del día. La consulta por punto funciona |
 | `dhi-seh-sonics:SONICS` | Aviso de inundación fluvial | 3 polígonos con fecha 25/12, aunque se declara diaria |
-| `g_aviso:view_aviso` | Avisos meteorológicos, con inicio y fin de vigencia | Exige número de aviso, mapa y año. La lista de avisos la da la API REST |
+| `g_aviso:view_aviso` | Avisos meteorológicos, con inicio y fin de vigencia | Exige número de aviso, mapa y año: `viewparams=qry:544_1_2026`. En uso desde el 29/12/2026 (decisión 15 del ADR de interfaz y clima) |
 
 Reglas que salen de estas pruebas:
 

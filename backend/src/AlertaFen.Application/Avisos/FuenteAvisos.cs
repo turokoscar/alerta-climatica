@@ -10,8 +10,8 @@ public sealed class FuenteAvisos(
     Capa capa, IAvisosRepositorio repositorio, IOptions<AvisosOpciones> opciones, TimeProvider reloj) : IFuenteCapa
 {
     // Colores y severidad según SENAMHI. El nivel 1 (blanco) equivale a no tener aviso.
-    private const int SinAviso = 1;
-    private static readonly Dictionary<int, string> Etiquetas = new()
+    internal const int SinAviso = 1;
+    internal static readonly Dictionary<int, string> Etiquetas = new()
     {
         [2] = "Aviso amarillo: moderado",
         [3] = "Aviso naranja: fuerte",
@@ -32,8 +32,7 @@ public sealed class FuenteAvisos(
     {
 
         var antigua = reloj.GetUtcNow() - aviso.VerificadoEn > TimeSpan.FromHours(opciones.Value.HorasMaximasSinVerificar);
-        var niveles = aviso.Niveles.Where(Etiquetas.ContainsKey).Distinct().OrderDescending()
-            .Select(n => new NivelPeligro(n, Etiquetas[n])).ToList();
+        var niveles = Etiquetar(aviso.Niveles);
 
         if (niveles.Count > 0)
             return ResultadoCapa.ConDato(capa, niveles, aviso.VerificadoEn, fecha, desactualizado: antigua);
@@ -44,4 +43,8 @@ public sealed class FuenteAvisos(
         var motivo = aviso.Niveles.Any(n => n != SinAviso) ? MotivoSinDato.SinClasificar : MotivoSinDato.SinCruce;
         return ResultadoCapa.SinDato(capa, motivo, aviso.VerificadoEn, fecha);
     }
+
+    /// <summary>Descarta los niveles que no son aviso y pone primero el más grave.</summary>
+    internal static List<NivelPeligro> Etiquetar(IEnumerable<int> niveles) =>
+        [.. niveles.Where(Etiquetas.ContainsKey).Distinct().OrderDescending().Select(n => new NivelPeligro(n, Etiquetas[n]))];
 }

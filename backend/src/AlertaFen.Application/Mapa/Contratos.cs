@@ -28,6 +28,9 @@ public interface IMapaAvisos
 {
     /// <summary>Devuelve null si no hay copia del aviso de ese día; una lista vacía significa que nada cruza el cuadro.</summary>
     Task<IReadOnlyList<FormaAviso>?> ObtenerAsync(string capaId, DateOnly fecha, Cuadro cuadro, CancellationToken ct);
+
+    /// <summary>Avisos meteorológicos de lluvia de un día. Null si no hay ninguno guardado para esa fecha.</summary>
+    Task<IReadOnlyList<FormaAviso>?> MeteorologicosAsync(DateOnly fecha, Cuadro cuadro, CancellationToken ct);
 }
 
 public interface IMapaTerreno

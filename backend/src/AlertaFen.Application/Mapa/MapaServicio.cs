@@ -1,5 +1,6 @@
 using AlertaFen.Application.Avisos;
 using AlertaFen.Application.Errores;
+using AlertaFen.Domain.Capas;
 using Microsoft.Extensions.Logging;
 
 namespace AlertaFen.Application.Mapa;
@@ -16,8 +17,14 @@ public sealed class MapaServicio(
 {
     public async Task<IReadOnlyList<FormaAviso>> AvisoAsync(string capaId, Cuadro cuadro, CancellationToken ct)
     {
+        IReadOnlyList<FormaAviso>? formas = null;
         foreach (var fecha in reloj.FechasUtiles(capaId))
-            if (await avisos.ObtenerAsync(capaId, fecha, cuadro, ct) is { } formas) return formas;
+            if ((formas = await avisos.ObtenerAsync(capaId, fecha, cuadro, ct)) is not null) break;
+
+        // El mapa sigue la regla de la consulta: el nivel más alto se pinta encima.
+        if (capaId == CatalogoCapas.Lluvia24h.Id && await avisos.MeteorologicosAsync(reloj.Hoy(), cuadro, ct) is { } meteo)
+            formas = [.. (formas ?? []).Concat(meteo).OrderBy(f => f.Nivel)];
+        if (formas is not null) return formas;
         // Sin copia utilizable se informa la falla: un mapa vacío se leería como "no hay aviso".
         throw new FuenteNoDisponibleException("No tenemos un aviso reciente.");
     }

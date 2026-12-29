@@ -22,6 +22,7 @@ public sealed class TrabajadorAvisos(
             {
                 await using var alcance = alcances.CreateAsyncScope();
                 await alcance.ServiceProvider.GetRequiredService<IngestaAvisos>().EjecutarAsync(ct);
+                await alcance.ServiceProvider.GetRequiredService<IngestaMeteorologicos>().EjecutarAsync(ct);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {

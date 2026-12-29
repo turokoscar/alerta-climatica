@@ -6,7 +6,7 @@ import { Consejos } from './consejos';
 import { Escena } from './escena';
 import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { distancia, peligroSencillo } from './lenguaje';
-import { COLORES, COLOR_NIVEL, Nivel, resumir } from './resumen';
+import { COLORES, COLOR_NIVEL, FEMENINO, Nivel, resumir } from './resumen';
 import { ViasTarjeta } from './vias';
 
 const LUGARES_VISIBLES = 3;
@@ -80,6 +80,17 @@ export class Resultado {
   protected readonly horaAntigua = computed(() => {
     const capa = this.resumen().principal?.capa;
     return capa?.estado === 'desactualizado' && capa.obtenidoEn ? this.hora(capa.obtenidoEn) : '';
+  });
+
+  /** Avisos de lluvia ya publicados para los días siguientes. */
+  protected readonly proximos = computed(() => {
+    const manana = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(Date.now() + 86_400_000);
+    return this.respuesta().resultados.flatMap((r) => r.proximos ?? []).map(({ fecha, nivel }) => ({
+      fecha,
+      nivel: nivel as Nivel,
+      dia: `${fecha === manana ? 'Mañana, ' : ''}${this.fechaLarga(fecha)}`,
+      texto: `Lluvia ${FEMENINO[nivel as Nivel]}`,
+    }));
   });
 
   protected readonly faltaAviso = computed(() => this.resumen().otros.some((a) => !a.comprobado));
