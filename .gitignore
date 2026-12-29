@@ -11,3 +11,4 @@ TestResults/
 *.env
 appsettings.Local.json
 datos/
+solicitudes/
