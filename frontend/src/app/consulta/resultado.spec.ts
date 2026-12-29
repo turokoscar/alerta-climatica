@@ -69,6 +69,28 @@ describe('Resultado', () => {
     expect(await texto({ tipo: 'terreno', niveles: niveles.slice(1, 2) })).toContain('Media');
   });
 
+  it('muestra la fecha de la copia del terreno cuando INGEMMET no responde', async () => {
+    const copia: Partial<ResultadoCapa> = { tipo: 'terreno', estado: 'desactualizado', niveles: [{ codigo: 4, etiqueta: 'Alta' }], obtenidoEn: '2026-12-20T17:00:00Z' };
+    const t = await texto(copia);
+    expect(t).toContain('Alta');
+    expect(t).toContain('INGEMMET no respondió; dato guardado el 20 de diciembre de 2026.');
+  });
+
+  it('adelanta el pronóstico solo si falta un aviso', async () => {
+    const ver = async (estado: ResultadoCapa['estado'], motivo: ResultadoCapa['motivo']) => {
+      const f = TestBed.createComponent(Resultado);
+      f.componentRef.setInput('geometria', { type: 'Point', coordinates: [-77, -12] });
+      f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', lugar: null, resultados: [{ ...base, tipo: 'aviso', estado, motivo, niveles: [] }] });
+      f.componentRef.setInput('terreno', []);
+      await f.whenStable();
+      const t = (f.nativeElement as HTMLElement).textContent!;
+      const respaldo = t.includes('Lluvia prevista para hoy');
+      return { respaldo, antes: t.indexOf(respaldo ? 'Lluvia prevista' : 'El clima hoy') < t.indexOf('¿Necesitas ayuda?') };
+    };
+    expect(await ver('no_disponible', null)).toEqual({ respaldo: true, antes: true });
+    expect(await ver('sin_dato', 'sin_cruce')).toEqual({ respaldo: false, antes: false });
+  });
+
   it('ofrece los teléfonos de emergencia', async () => {
     const f = TestBed.createComponent(Resultado);
     f.componentRef.setInput('respuesta', { consultadoEn: '', advertencia: '', lugar: null, resultados: [base] });

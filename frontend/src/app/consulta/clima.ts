@@ -63,7 +63,13 @@ export class DibujoCielo {
   imports: [DibujoCielo, Icono],
   host: { class: 'mt-6 block rounded-3xl bg-[#e6f1f4] p-4' },
   template: `
-    <h3 class="text-xl font-bold">El clima hoy</h3>
+    <h3 class="text-xl font-bold">{{ respaldo() ? 'Lluvia prevista para hoy' : 'El clima hoy' }}</h3>
+    @if (respaldo()) {
+      <p class="mt-1.5 text-lg leading-snug">
+        <strong>Es un pronóstico, no un aviso oficial.</strong> Lo mostramos porque falta un aviso de SENAMHI. No indica si habrá huaicos.
+      </p>
+      <a class="boton-borde mt-3 w-full text-marca" href="https://www.senamhi.gob.pe/?p=aviso-meteorologico" target="_blank" rel="noopener">Ver avisos en SENAMHI</a>
+    }
     @if (clima(); as c) {
       <div class="mt-3 flex items-center gap-4">
         <app-cielo class="h-17 w-17" [cielo]="c.cielo" />
@@ -102,6 +108,8 @@ export class DibujoCielo {
 export class ClimaTarjeta {
   private readonly api = inject(ConsultaApi);
   readonly geometria = input.required<Geometria>();
+  /** Verdadero si falta un aviso oficial: el pronóstico pasa a ser lo más útil, sin parecer un aviso. */
+  readonly respaldo = input(false);
 
   protected readonly palabras = PALABRAS;
   /** `undefined` mientras se espera y `null` si falló. */

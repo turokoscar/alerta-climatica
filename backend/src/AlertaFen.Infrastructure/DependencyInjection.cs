@@ -13,6 +13,7 @@ using AlertaFen.Infrastructure.Territorio;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 using Microsoft.Extensions.Http.Resilience;
@@ -103,7 +104,11 @@ public static class DependencyInjection
         AgregarCliente(FuenteZonasCriticas.Cliente, o.UrlZonasCriticas);
 
         // Cliente aparte: pintar el mapa nunca debe frenar ni cortar una consulta.
-        services.AddSingleton<IMapaTerreno>(sp => new MapaIngemmet(sp.GetRequiredService<IHttpClientFactory>(), o));
+        services.AddSingleton<ICopiaTerreno, CopiaTerreno>();
+        services.AddSingleton<ColaTerreno>();
+        services.AddHostedService<TrabajadorTerreno>();
+        services.AddSingleton<IMapaTerreno>(sp => new MapaIngemmet(sp.GetRequiredService<IHttpClientFactory>(), o,
+            sp.GetRequiredService<ICopiaTerreno>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<MapaIngemmet>>()));
         services.AddHttpClient(MapaIngemmet.Cliente, c => c.Timeout = Timeout.InfiniteTimeSpan)
             .AddResilienceHandler("mapa", p => p
                 .AddConcurrencyLimiter(permitLimit: 8, queueLimit: 200)
@@ -112,8 +117,8 @@ public static class DependencyInjection
 
         services.AddScoped<IFuenteCapa>(sp => new FuenteZonasCriticas(
             sp.GetRequiredService<IHttpClientFactory>(), sp.GetRequiredService<TimeProvider>(), o));
-        Registrar(CatalogoCapas.InundacionFluvial, o.RutaInundacion, FuenteIngemmet.NivelesInundacion);
-        Registrar(CatalogoCapas.MovimientosMasa, o.RutaMovimientosMasa, FuenteIngemmet.NivelesMovimientosMasa);
+        Registrar(CatalogoCapas.InundacionFluvial, o.RutaInundacion, FuenteIngemmet.NivelesInundacion, FuenteConCopia.ColoresInundacion);
+        Registrar(CatalogoCapas.MovimientosMasa, o.RutaMovimientosMasa, FuenteIngemmet.NivelesMovimientosMasa, FuenteConCopia.ColoresMovimientosMasa);
 
         void AgregarCliente(string nombre, string url) =>
             services.AddHttpClient(nombre, c =>
@@ -133,8 +138,13 @@ public static class DependencyInjection
                     r.RateLimiter.DefaultRateLimiterOptions.QueueLimit = 100;
                 });
 
-        void Registrar(Capa capa, string ruta, IReadOnlyDictionary<int, string> niveles) =>
-            services.AddScoped<IFuenteCapa>(sp => new FuenteIngemmet(
-                sp.GetRequiredService<IHttpClientFactory>(), sp.GetRequiredService<TimeProvider>(), capa, ruta, niveles));
+        void Registrar(Capa capa, string ruta, IReadOnlyDictionary<int, string> niveles, IReadOnlyDictionary<int, (byte, byte, byte)> colores) =>
+            services.AddScoped<IFuenteCapa>(sp =>
+            {
+                var reloj = sp.GetRequiredService<TimeProvider>();
+                var enLinea = new FuenteIngemmet(sp.GetRequiredService<IHttpClientFactory>(), reloj, capa, ruta, niveles);
+                return new FuenteConCopia(enLinea, capa, niveles, colores, sp.GetRequiredService<ICopiaTerreno>(),
+                    sp.GetRequiredService<ColaTerreno>(), reloj, sp.GetRequiredService<ILogger<FuenteConCopia>>());
+            });
     }
 }

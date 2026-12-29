@@ -60,6 +60,10 @@
   }
 }
 
+@if (faltaAviso()) {
+  <ng-container [ngTemplateOutlet]="clima" />
+}
+
 <!-- En computadora el mapa ya está a la vista. -->
 <button type="button" class="boton-borde mt-4 w-full text-marca md:hidden" (click)="verMapa.emit()"><app-icono tipo="capas" /> Ver en el mapa</button>
 
@@ -92,8 +96,8 @@
   }
 </section>
 
-@if (geometria(); as g) {
-  <app-clima [geometria]="g" />
+@if (!faltaAviso()) {
+  <ng-container [ngTemplateOutlet]="clima" />
 }
 
 <!-- Recibe el foco al reintentar, porque el botón pulsado desaparece. -->
@@ -139,6 +143,9 @@
             <div>
               <strong class="text-lg leading-tight">{{ t.nombre }}</strong>
               <span class="block">{{ textoTerreno(t) }}</span>
+              @if (t.estado === 'desactualizado' && t.obtenidoEn) {
+                <span class="block text-sm">INGEMMET no respondió; dato guardado el {{ dia(t.obtenidoEn) }}.</span>
+              }
               @if (!t.completo) {
                 <span class="block text-sm">Resultado incompleto: prueba con un área más pequeña.</span>
               }
@@ -159,6 +166,12 @@
     </section>
   }
 </div>
+
+<ng-template #clima>
+  @if (geometria(); as g) {
+    <app-clima [geometria]="g" [respaldo]="faltaAviso()" />
+  }
+</ng-template>
 
 <ng-template #lugar let-l>
   <li class="flex items-center gap-3.5">

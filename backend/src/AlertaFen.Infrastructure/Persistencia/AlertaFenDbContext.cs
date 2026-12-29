@@ -1,4 +1,5 @@
 using AlertaFen.Domain.Avisos;
+using AlertaFen.Domain.Terreno;
 using AlertaFen.Domain.Territorio;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
     public DbSet<LimiteNacional> LimiteNacional => Set<LimiteNacional>();
     public DbSet<Distrito> Distritos => Set<Distrito>();
     public DbSet<EmisionAviso> Emisiones => Set<EmisionAviso>();
+    public DbSet<CuadroTerreno> CuadrosTerreno => Set<CuadroTerreno>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -40,6 +42,17 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
             e.Property(x => x.VerificadoEn).HasColumnName("verificado_en");
             e.HasIndex(x => new { x.CapaId, x.Fecha }).IsUnique();
             e.HasMany(x => x.Zonas).WithOne().HasForeignKey(z => z.EmisionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CuadroTerreno>(e =>
+        {
+            e.ToTable("cuadro_terreno");
+            e.HasKey(x => new { x.CapaId, x.Z, x.X, x.Y });
+            e.Property(x => x.CapaId).HasColumnName("capa_id").HasMaxLength(50);
+            e.Property(x => x.Z).HasColumnName("z");
+            e.Property(x => x.X).HasColumnName("x");
+            e.Property(x => x.Y).HasColumnName("y");
+            e.Property(x => x.Imagen).HasColumnName("imagen");
+            e.Property(x => x.ObtenidoEl).HasColumnName("obtenido_el");
         });
         b.Entity<ZonaAviso>(e =>
         {

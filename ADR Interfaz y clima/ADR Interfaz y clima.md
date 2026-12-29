@@ -32,9 +32,16 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
 12. **Nombre visible: "Alerta Climática"**, como el subdominio `alerta-climatica.oscar-pazos.com`. El proyecto conserva su nombre interno, Alerta FEN.
 13. **Las imágenes de satélite van solo como enlace** a SENAMHI. Muestran nubes, no peligro. Si en la prueba con personas las piden, se usaría GOES-East de la NASA, que informa la hora de cada foto, tras confirmar cómo citarla.
 14. **Capas sobre el mapa, como en el prototipo:** aviso de lluvia, aviso de huaicos, lugares críticos, inundación y derrumbes, con su leyenda. Empiezan apagadas.
-    - Los avisos se pintan desde nuestra base de datos. Las imágenes de INGEMMET pasan por la API, que guarda copia siete días, y aparecen desde el nivel de acercamiento 10: más lejos tardaban hasta 20 segundos.
+    - Los avisos se pintan desde nuestra base de datos. Las imágenes de INGEMMET pasan por la API, que guarda copia (decisión 16), y aparecen desde el nivel de acercamiento 10: más lejos tardaban hasta 20 segundos.
     - Si una capa falla, se dice. Un mapa sin color nunca se presenta como falta de peligro.
     - Fondos: calles (OpenStreetMap), relieve (OpenTopoMap) y satélite (Sentinel-2 de EOX, CC BY-NC-SA, uso no comercial). No se usan los de Esri del prototipo porque sus condiciones para esta aplicación no están claras.
+15. **Si falta un aviso de SENAMHI, el pronóstico de lluvia sube debajo de la cabecera.** Dice "Es un pronóstico, no un aviso oficial", no usa los colores de aviso y enlaza a SENAMHI. Un aviso de ayer nunca se muestra como vigente.
+16. **Copia del terreno de INGEMMET, para cuando no responda** (el 29/12/2026 pidió autorización durante unos minutos).
+    - Se guardan cuadros fijos del mapa de unos 5 km, con el día y sin la hora. No se guardan puntos ni zonas de las personas.
+    - Se guardan solo los cuadros consultados o vistos; no se descarga el mapa completo, que tiene casi 7 millones de polígonos. Donde nadie consultó antes, sigue apareciendo "No se pudo consultar".
+    - El nivel se lee del color del cuadro. Coincidió con la consulta oficial en 80 puntos, y en 9 consultas (5 puntos, 1 GPS con margen y 3 zonas) repetidas con INGEMMET desconectado.
+    - Con copia se espera a INGEMMET 6 segundos como máximo. La copia se renueva a los 30 días y se muestra con su fecha.
+    - Es una copia parcial de respaldo. Confirmar con INGEMMET que la autoriza; si pide retirarla, basta con vaciar la tabla `cuadro_terreno` y quitar `FuenteConCopia`.
 
 ### Qué aparece arriba
 

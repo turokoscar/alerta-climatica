@@ -1,13 +1,19 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using AlertaFen.Application.Avisos;
 using AlertaFen.Application.Mapa;
 using AlertaFen.Domain.Capas;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 
 namespace AlertaFen.Infrastructure.Fuentes.Ingemmet;
 
-/// <summary>Imágenes y lugares para pintar el mapa. Se registra una sola vez, por su copia en memoria.</summary>
-public sealed class MapaIngemmet(IHttpClientFactory clientes, IngemmetOpciones opciones) : IMapaTerreno, IDisposable
+/// <summary>
+/// Imágenes y lugares para pintar el mapa. Se registra una sola vez, por su copia en memoria.
+/// Las imágenes se guardan además en la base de datos, para cuando INGEMMET no responda.
+/// </summary>
+public sealed class MapaIngemmet(
+    IHttpClientFactory clientes, IngemmetOpciones opciones, ICopiaTerreno guardadas, TimeProvider reloj, ILogger<MapaIngemmet> log) : IMapaTerreno, IDisposable
 {
     public const string Cliente = "ingemmet-mapa";
     private const double MediaVuelta = 20037508.342789244;
@@ -23,6 +29,25 @@ public sealed class MapaIngemmet(IHttpClientFactory clientes, IngemmetOpciones o
         if (ruta is null) return null;
         if (_copias.TryGetValue((ruta, c), out byte[]? copia)) return copia;
 
+        var guardada = await LeerAsync(capaId, c, ct);
+        if (guardada?.Vigente(reloj.Hoy()) == true) return EnMemoria(guardada.Imagen, TimeSpan.FromDays(7));
+        try
+        {
+            var imagen = await DescargarAsync(ruta, c, ct);
+            await GuardarAsync(capaId, c, imagen, ct);
+            return EnMemoria(imagen, TimeSpan.FromDays(7));
+        }
+        catch (Exception ex) when (guardada is not null && !ct.IsCancellationRequested)
+        {
+            log.LogWarning("{Capa}: se pinta con la copia: {Error}", capaId, ex.GetType().Name);
+            return EnMemoria(guardada.Imagen, TimeSpan.FromMinutes(10));
+        }
+
+        byte[] EnMemoria(byte[] imagen, TimeSpan duracion) => Guardar((ruta, c), imagen, b => b.Length, duracion);
+    }
+
+    private async Task<byte[]> DescargarAsync(string ruta, Cuadro c, CancellationToken ct)
+    {
         var corte = ruta.LastIndexOf('/');
         var lado = 2 * MediaVuelta / (1 << c.Z);
         var (oeste, norte) = (-MediaVuelta + c.X * lado, MediaVuelta - c.Y * lado);
@@ -33,7 +58,33 @@ public sealed class MapaIngemmet(IHttpClientFactory clientes, IngemmetOpciones o
         r.EnsureSuccessStatusCode();
         // ArcGIS informa sus errores con HTTP 200 y un JSON.
         if (r.Content.Headers.ContentType?.MediaType != "image/png") throw new HttpRequestException("La respuesta no es una imagen.");
-        return Guardar((ruta, c), await r.Content.ReadAsByteArrayAsync(ct), b => b.Length, TimeSpan.FromDays(7));
+        return await r.Content.ReadAsByteArrayAsync(ct);
+    }
+
+    // Una falla de la base de datos no impide pintar el mapa.
+    private async Task<CuadroGuardado?> LeerAsync(string capaId, Cuadro c, CancellationToken ct)
+    {
+        try
+        {
+            return (await guardadas.LeerAsync(capaId, [c], ct)).GetValueOrDefault(c);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning("No se pudo leer la copia del terreno: {Error}", ex.GetType().Name);
+            return null;
+        }
+    }
+
+    private async Task GuardarAsync(string capaId, Cuadro c, byte[] imagen, CancellationToken ct)
+    {
+        try
+        {
+            await guardadas.GuardarAsync(capaId, c, new CuadroGuardado(imagen, reloj.Hoy()), ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning("No se pudo guardar la copia del terreno: {Error}", ex.GetType().Name);
+        }
     }
 
     public async Task<IReadOnlyList<LugarCritico>> LugaresCriticosAsync(CancellationToken ct)

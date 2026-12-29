@@ -17,12 +17,14 @@ public sealed class MapaTests(WebApplicationFactory<Program> fabrica) : IClassFi
         {
             s.Configure<AvisosOpciones>(o => o.IngestaActiva = false);
             s.AddSingleton<IMapaAvisos>(new Avisos(formas));
+            s.AddSingleton<ICopiaTerreno>(new SinCopia());
             s.AddHttpClient(MapaIngemmet.Cliente).ConfigurePrimaryHttpMessageHandler(() => servidor ?? new());
         })).CreateClient();
 
     [Theory]
     [InlineData("terreno/inundacion_fluvial/12/1175/2184.png", HttpStatusCode.OK)]
     [InlineData("terreno/inundacion_fluvial/9/146/273.png", HttpStatusCode.NotFound)] // Demasiado lejos.
+    [InlineData("terreno/inundacion_fluvial/14/4700/8736.png", HttpStatusCode.NotFound)] // Se amplía el nivel 13.
     [InlineData("terreno/inundacion_fluvial/12/2000/1500.png", HttpStatusCode.NotFound)] // Europa.
     [InlineData("terreno/lluvia_24h/12/1175/2184.png", HttpStatusCode.NotFound)]
     [InlineData("avisos/movimientos_masa/8/73/136", HttpStatusCode.NotFound)]
@@ -67,6 +69,13 @@ public sealed class MapaTests(WebApplicationFactory<Program> fabrica) : IClassFi
     private sealed class Avisos(IReadOnlyList<FormaAviso>? formas) : IMapaAvisos
     {
         public Task<IReadOnlyList<FormaAviso>?> ObtenerAsync(string c, DateOnly f, Cuadro q, CancellationToken ct) => Task.FromResult(formas);
+    }
+
+    private sealed class SinCopia : ICopiaTerreno
+    {
+        public Task<IReadOnlyDictionary<Cuadro, CuadroGuardado>> LeerAsync(string c, IReadOnlyList<Cuadro> q, CancellationToken ct) =>
+            throw new InvalidOperationException("Base de datos caída: el mapa debe seguir funcionando.");
+        public Task GuardarAsync(string c, Cuadro q, CuadroGuardado g, CancellationToken ct) => throw new InvalidOperationException();
     }
 
     private sealed class Servidor : HttpMessageHandler

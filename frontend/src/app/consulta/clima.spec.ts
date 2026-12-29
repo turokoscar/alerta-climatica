@@ -40,6 +40,15 @@ describe('ClimaTarjeta', () => {
     expect(texto()).toContain('haz caso al aviso');
   });
 
+  it('como respaldo aclara que no es un aviso y enlaza a SENAMHI', async () => {
+    http.expectOne('/api/v1/clima').flush(CLIMA);
+    f.componentRef.setInput('respaldo', true);
+    await f.whenStable();
+    expect(texto()).toContain('Lluvia prevista para hoy');
+    expect(texto()).toContain('Es un pronóstico, no un aviso oficial.');
+    expect(f.nativeElement.querySelector('a[href*="senamhi.gob.pe"]')).not.toBeNull();
+  });
+
   it('si falla lo dice sin tecnicismos', async () => {
     http.expectOne('/api/v1/clima').flush(null, { status: 503, statusText: 'x' });
     await f.whenStable();

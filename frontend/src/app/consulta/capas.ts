@@ -105,7 +105,7 @@ function ingemmet(capaId: string): CapaMapa['crear'] {
     L.tileLayer(`/api/v1/mapa/terreno/${capaId}/{z}/{x}/{y}.png`, {
       minZoom: 10,
       maxZoom: 19,
-      maxNativeZoom: 15,
+      maxNativeZoom: 13,
       opacity: TRANSPARENCIA,
       bounds: PERU,
       attribution: 'Terreno: INGEMMET',

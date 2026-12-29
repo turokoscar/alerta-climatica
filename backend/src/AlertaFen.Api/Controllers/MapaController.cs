@@ -25,8 +25,9 @@ public sealed class MapaController(IMapaServicio servicio) : ControllerBase
     public async Task<IActionResult> Terreno(string capaId, int z, int x, int y, CancellationToken ct)
     {
         // Más lejos que el nivel 10, INGEMMET tarda hasta 20 segundos por imagen (medido el 28/12/2026).
+        // Más cerca que el 13 basta con ampliar: así el mapa y la consulta comparten la misma copia.
         var cuadro = new Cuadro(z, x, y);
-        if (!cuadro.TocaPeru(10, 15) || await servicio.TerrenoAsync(capaId, cuadro, ct) is not { } imagen) return NotFound();
+        if (!cuadro.TocaPeru(10, 13) || await servicio.TerrenoAsync(capaId, cuadro, ct) is not { } imagen) return NotFound();
         Guardable(TimeSpan.FromDays(7));
         return File(imagen, "image/png");
     }

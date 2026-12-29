@@ -88,6 +88,39 @@ namespace AlertaFen.Infrastructure.Persistencia.Migraciones
                     b.ToTable("zona_aviso", (string)null);
                 });
 
+            modelBuilder.Entity("AlertaFen.Domain.Terreno.CuadroTerreno", b =>
+                {
+                    b.Property<string>("CapaId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("capa_id");
+
+                    b.Property<int>("Z")
+                        .HasColumnType("integer")
+                        .HasColumnName("z");
+
+                    b.Property<int>("X")
+                        .HasColumnType("integer")
+                        .HasColumnName("x");
+
+                    b.Property<int>("Y")
+                        .HasColumnType("integer")
+                        .HasColumnName("y");
+
+                    b.Property<byte[]>("Imagen")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("imagen");
+
+                    b.Property<DateOnly>("ObtenidoEl")
+                        .HasColumnType("date")
+                        .HasColumnName("obtenido_el");
+
+                    b.HasKey("CapaId", "Z", "X", "Y");
+
+                    b.ToTable("cuadro_terreno", (string)null);
+                });
+
             modelBuilder.Entity("AlertaFen.Domain.Territorio.Distrito", b =>
                 {
                     b.Property<string>("Id")

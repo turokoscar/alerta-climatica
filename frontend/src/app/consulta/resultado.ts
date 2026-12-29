@@ -76,6 +76,8 @@ export class Resultado {
     return capa?.estado === 'desactualizado' && capa.obtenidoEn ? this.hora(capa.obtenidoEn) : '';
   });
 
+  protected readonly faltaAviso = computed(() => this.resumen().otros.some((a) => !a.comprobado));
+
   private readonly capasTerreno = computed(() => {
     const t = this.terreno();
     return typeof t === 'string' ? [] : t;
@@ -149,6 +151,10 @@ export class Resultado {
 
   private fechaCorta(iso: string): string {
     return iso.split('-').reverse().join('/');
+  }
+
+  protected dia(iso: string): string {
+    return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Lima' }).format(new Date(iso));
   }
 
   private hora(iso: string): string {
