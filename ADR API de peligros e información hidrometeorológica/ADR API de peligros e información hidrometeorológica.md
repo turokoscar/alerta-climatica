@@ -218,7 +218,7 @@ Una consulta recibe una geometría GeoJSON y devuelve un resultado por cada capa
 
 **Listas (avisos, estaciones, sismos, puntos críticos):** incluyen siempre `fuente`, `estado`, `obtenidoEn` y `elementos`. Una lista vacía solo equivale a "sin avisos vigentes" cuando `estado` es `ok`.
 
-**Avisos:** cada uno lleva inicio y fin de vigencia. Si la capa solo trae `fecha`, como lluvia y quebradas, la regla para calcular la vigencia se confirma con SENAMHI; mientras tanto, solo vale el día indicado, en hora de Perú. Uno vencido no se presenta como vigente, aunque sea la última copia. Los avisos se guardan en PostGIS así:
+**Avisos:** cada uno lleva inicio y fin de vigencia. Si la capa solo trae `fecha`, como lluvia y quebradas, la regla para calcular la vigencia se confirma con SENAMHI; mientras tanto se usan 24 horas, como indica su web (ver la decisión 15 del ADR de interfaz y clima). Uno vencido no se presenta como vigente, aunque sea la última copia. Los avisos se guardan en PostGIS así:
 
 - La API revisa cada 15 minutos si falta el aviso de hoy. Primero consulta solo la fecha y descarga la capa cuando ya es la de hoy. Con el aviso guardado, lo refresca cada 3 horas.
 - SENAMHI descarta cerca de la mitad de las conexiones nuevas (medido el 28/12/2026). Se abandona cada intento a los 5 segundos y se reintenta.

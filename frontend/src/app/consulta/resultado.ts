@@ -63,13 +63,23 @@ export class Resultado {
   protected readonly bajada = computed(() => {
     const { tono, principal } = this.resumen();
     if (tono === 'sin_aviso')
-      return 'Ni de lluvia ni de huaicos, para este lugar. Igual mantente atento: puede haber peligro.';
+      return 'Ni de lluvia ni de huaicos, para este lugar. Igual mantente atento: puede haber peligro.' + this.vigencia(' Esta información vale');
     if (!principal?.nivel) return 'Vuelve a intentar en unos minutos. No significa que no haya peligro.';
     const { capa, nivel } = principal;
-    const dia = capa.fechaDato ? `, ${this.fechaLarga(capa.fechaDato)}` : '';
     const zona = capa.niveles.length > 1 ? ' Es el nivel más alto dentro de la zona.' : '';
-    return `Aviso ${COLOR_NIVEL[nivel]} para hoy${dia}.${zona}`;
+    return `Aviso ${COLOR_NIVEL[nivel]} de SENAMHI${this.vigencia(', vigente') || '.'}${zona}`;
   });
+
+  /** Hasta cuándo vale lo que dice la cabecera: si reúne dos avisos, hasta que venza el primero. */
+  private vigencia(inicio: string): string {
+    const { principal, otros } = this.resumen();
+    const hasta = this.respuesta()
+      .resultados.filter((r) => r.vigenteHasta && (!principal || !otros.length || r === principal.capa))
+      .map((r) => r.vigenteHasta!)
+      .sort()[0];
+    // Llega con la hora de Perú: se lee tal cual para no moverla.
+    return hasta ? `${inicio} hasta las ${hasta.slice(11, 16)} del ${this.fechaLarga(hasta.slice(0, 10))}.` : '';
+  }
 
   /** Presente si la fuente dejó de responder y se muestra la última copia. */
   protected readonly horaAntigua = computed(() => {

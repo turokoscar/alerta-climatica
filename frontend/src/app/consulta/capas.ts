@@ -8,7 +8,7 @@ export type IdFondo = 'calles' | 'satelite' | 'relieve';
 
 export interface CapaMapa {
   id: string;
-  grupo: 'Hoy' | 'Cómo es el terreno';
+  grupo: 'Ahora' | 'Cómo es el terreno';
   nombre: string;
   leyenda: readonly { color: string; texto: string }[];
   /** Más lejos que esto no se pinta: la fuente tarda demasiado o no se distingue nada. */
@@ -176,11 +176,11 @@ function carreteras(alFallar: () => void): L.Layer {
 
 /** Los colores del terreno son los de la leyenda oficial de INGEMMET. */
 export const CAPAS: readonly CapaMapa[] = [
-  { id: 'lluvia', grupo: 'Hoy', nombre: 'Aviso de lluvia', leyenda: AVISO, zoomMinimo: 4, crear: aviso('lluvia_24h', 4) },
-  { id: 'huaicos', grupo: 'Hoy', nombre: 'Aviso de huaicos', leyenda: AVISO, zoomMinimo: 7, crear: aviso('activacion_quebradas', 7) },
+  { id: 'lluvia', grupo: 'Ahora', nombre: 'Aviso de lluvia', leyenda: AVISO, zoomMinimo: 4, crear: aviso('lluvia_24h', 4) },
+  { id: 'huaicos', grupo: 'Ahora', nombre: 'Aviso de huaicos', leyenda: AVISO, zoomMinimo: 7, crear: aviso('activacion_quebradas', 7) },
   {
     id: 'carreteras',
-    grupo: 'Hoy',
+    grupo: 'Ahora',
     nombre: 'Carreteras afectadas',
     leyenda: [
       { color: COLOR_VIA.cerrada, texto: 'No hay paso' },

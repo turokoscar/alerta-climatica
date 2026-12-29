@@ -14,8 +14,8 @@ public interface IAvisosRepositorio
 
     Task<DateTimeOffset?> VerificadoEnAsync(string capaId, DateOnly fecha, CancellationToken ct);
 
-    /// <summary>Reemplaza en una transacción los días descargados y borra los anteriores a hoy.</summary>
-    Task GuardarAsync(string capaId, IReadOnlyList<ZonaDescargada> zonas, DateOnly hoy, DateTimeOffset ahora, CancellationToken ct);
+    /// <summary>Reemplaza en una transacción los días descargados y borra los anteriores a <paramref name="desde"/>.</summary>
+    Task GuardarAsync(string capaId, IReadOnlyList<ZonaDescargada> zonas, DateOnly desde, DateTimeOffset ahora, CancellationToken ct);
 }
 
 public interface IDescargaAvisos
@@ -31,7 +31,7 @@ public interface IDescargaAvisos
 public static class HoraPeru
 {
     // El Perú no usa horario de verano.
-    private static readonly TimeSpan Desfase = TimeSpan.FromHours(-5);
+    internal static readonly TimeSpan Desfase = TimeSpan.FromHours(-5);
 
     public static DateOnly Hoy(this TimeProvider reloj) =>
         DateOnly.FromDateTime(reloj.GetUtcNow().ToOffset(Desfase).DateTime);

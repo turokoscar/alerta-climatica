@@ -19,8 +19,8 @@ public sealed class AvisosTests
     private static Task<ResultadoCapa> Consultar(double horasSinVerificar, params int[] niveles) =>
         Consultar(new RepositorioFalso { Aviso = new(Ahora.AddHours(-horasSinVerificar), niveles) });
 
-    private static Task<ResultadoCapa> Consultar(RepositorioFalso r) =>
-        new FuenteAvisos(CatalogoCapas.Lluvia24h, r, Options.Create(new AvisosOpciones()), new Reloj()).ConsultarAsync(Lugar, null, default);
+    private static Task<ResultadoCapa> Consultar(RepositorioFalso r, DateTimeOffset? ahora = null) =>
+        new FuenteAvisos(CatalogoCapas.Lluvia24h, r, Options.Create(new AvisosOpciones()), new Reloj(ahora)).ConsultarAsync(Lugar, null, default);
 
     [Fact]
     public async Task Muestra_primero_el_nivel_mas_grave_y_usa_la_fecha_de_Peru()
@@ -74,6 +74,39 @@ public sealed class AvisosTests
         Assert.Equal(1, repo.Guardados);
     }
 
+    private static DateTimeOffset Dia29(int hora, int minuto = 0) => new(2026, 12, 29, hora, minuto, 0, TimeSpan.FromHours(-5));
+
+    [Theory]
+    [InlineData("lluvia_24h", 10, 59, true)]
+    [InlineData("lluvia_24h", 11, 0, false)]
+    [InlineData("activacion_quebradas", 11, 59, true)]
+    [InlineData("activacion_quebradas", 12, 0, false)]
+    public async Task El_aviso_de_ayer_rige_hasta_cumplir_su_vigencia(string capa, int hora, int minuto, bool vigente)
+    {
+        var ahora = Dia29(hora, minuto);
+        var repo = new RepositorioFalso { Aviso = new(ahora.AddHours(-1), [3]) };
+        var r = await new FuenteAvisos(CatalogoCapas.Todas.Single(c => c.Id == capa), repo,
+            Options.Create(new AvisosOpciones()), new Reloj(ahora)).ConsultarAsync(Lugar, null, default);
+        Assert.Equal(vigente ? EstadoDato.Ok : EstadoDato.NoDisponible, r.Estado);
+        Assert.Equal(vigente ? Dia29(capa == "lluvia_24h" ? 11 : 12) : null, r.VigenteHasta);
+        Assert.Equal(vigente ? Hoy : null, r.FechaDato);
+    }
+
+    [Theory]
+    [InlineData(8, null, "2026-12-28", 1)]  // Aún rige y no hay copia.
+    [InlineData(8, 1d, "2026-12-28", 0)]    // Aún rige y ya está guardado.
+    [InlineData(8, 4d, "2026-12-28", 1)]    // Aún rige y toca refrescar.
+    [InlineData(8, 1d, "2026-12-29", 1)]    // Salió uno nuevo: no se espera a que venza el anterior.
+    [InlineData(11, null, "2026-12-28", 0)] // Ya venció.
+    public async Task Por_la_manana_conserva_el_aviso_de_ayer(int hora, double? horas, string publicada, int guardados)
+    {
+        var ahora = Dia29(hora);
+        var repo = new RepositorioFalso { Aviso = horas is { } h ? new(ahora.AddHours(-h), []) : null };
+        await Ingesta(repo, ahora, new DescargaFalsa(publicada)).EjecutarAsync(default);
+        Assert.Equal(guardados, repo.Guardados);
+        if (guardados > 0) Assert.Equal(Hoy, repo.Desde);
+    }
+
     private const string Zona = """{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77,-12],[-76,-12],[-76,-11],[-77,-12]]]},"properties":{"nivel":"Nivel 3","fecha":"2026-12-28Z"}}""";
 
     [Fact]
@@ -93,12 +126,14 @@ public sealed class AvisosTests
     private static Task<IReadOnlyList<ZonaDescargada>> Descargar(string cuerpo) =>
         new DescargaAvisosSenamhi(new Servidor(cuerpo), "lluvia_24h", "a:b").DescargarAsync(default);
 
-    private static IngestaAvisos Ingesta(RepositorioFalso repo, params IDescargaAvisos[] d) =>
-        new(d, repo, Options.Create(new AvisosOpciones()), new Reloj(), NullLogger<IngestaAvisos>.Instance);
+    private static IngestaAvisos Ingesta(RepositorioFalso repo, params IDescargaAvisos[] d) => Ingesta(repo, null, d);
 
-    private sealed class Reloj : TimeProvider
+    private static IngestaAvisos Ingesta(RepositorioFalso repo, DateTimeOffset? ahora, params IDescargaAvisos[] d) =>
+        new(d, repo, Options.Create(new AvisosOpciones()), new Reloj(ahora), NullLogger<IngestaAvisos>.Instance);
+
+    private sealed class Reloj(DateTimeOffset? ahora) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => Ahora;
+        public override DateTimeOffset GetUtcNow() => ahora ?? Ahora;
     }
 
     private sealed class DescargaFalsa(string? publicada) : IDescargaAvisos
@@ -117,12 +152,15 @@ public sealed class AvisosTests
     {
         public AvisoEnLugar? Aviso { get; init; }
         public int Guardados { get; private set; }
-        private AvisoEnLugar? Para(DateOnly f) => f == Hoy ? Aviso : throw new InvalidOperationException($"Fecha inesperada: {f}");
+        public DateOnly? Desde { get; private set; }
+        // Solo hay copia del 28 de diciembre.
+        private AvisoEnLugar? Para(DateOnly f) => f == Hoy ? Aviso : null;
         public Task<AvisoEnLugar?> ObtenerAsync(string c, DateOnly f, Geometry g, double? p, CancellationToken ct) => Task.FromResult(Para(f));
         public Task<DateTimeOffset?> VerificadoEnAsync(string c, DateOnly f, CancellationToken ct) => Task.FromResult(Para(f)?.VerificadoEn);
         public Task GuardarAsync(string c, IReadOnlyList<ZonaDescargada> z, DateOnly h, DateTimeOffset a, CancellationToken ct)
         {
             Guardados++;
+            Desde = h;
             return Task.CompletedTask;
         }
     }

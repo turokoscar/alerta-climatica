@@ -41,7 +41,7 @@ export class Mapa implements OnDestroy {
   readonly cerrar = output<void>();
 
   protected readonly fondos = FONDOS;
-  protected readonly grupos = (['Hoy', 'Cómo es el terreno'] as const).map((nombre) => ({
+  protected readonly grupos = (['Ahora', 'Cómo es el terreno'] as const).map((nombre) => ({
     nombre,
     capas: CAPAS.filter((c) => c.grupo === nombre),
   }));

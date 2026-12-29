@@ -10,7 +10,7 @@ public sealed class AvisosOpciones
     public bool IngestaActiva { get; set; } = true;
     /// <summary>Cada cuánto se revisa si falta algo.</summary>
     public int MinutosEntreRevisiones { get; set; } = 15;
-    /// <summary>Con el aviso de hoy ya guardado, cada cuánto se vuelve a descargar.</summary>
+    /// <summary>Con el aviso vigente ya guardado, cada cuánto se vuelve a descargar.</summary>
     public double HorasEntreDescargas { get; set; } = 3;
     /// <summary>Pasado este tiempo sin comprobarla, la copia se marca como desactualizada.</summary>
     public double HorasMaximasSinVerificar { get; set; } = 7;
@@ -39,18 +39,26 @@ public sealed class IngestaAvisos(
 
     private async Task ActualizarAsync(IDescargaAvisos descarga, CancellationToken ct)
     {
-        var hoy = reloj.Hoy();
+        var vigentes = reloj.FechasVigentes(descarga.CapaId);
+        var (hoy, desde) = (vigentes[0], vigentes[^1]);
         var verificado = await repositorio.VerificadoEnAsync(descarga.CapaId, hoy, ct);
-        if (reloj.GetUtcNow() - verificado < TimeSpan.FromHours(opciones.Value.HorasEntreDescargas)) return;
+        if (Reciente(verificado)) return;
 
-        if (!(await descarga.FechaPublicadaAsync(ct) >= hoy))
+        // Con el de hoy ya guardado, que la fuente vuelva al de ayer no confirma nada.
+        var publicada = await descarga.FechaPublicadaAsync(ct);
+        if (!(publicada >= (verificado is null ? desde : hoy)))
         {
-            log.LogInformation("{Capa}: la fuente aún no publica el aviso de hoy.", descarga.CapaId);
+            log.LogInformation("{Capa}: la fuente aún no publica un aviso vigente.", descarga.CapaId);
             return;
         }
+        // Todavía rige el de ayer y ya está guardado.
+        if (publicada < hoy && Reciente(await repositorio.VerificadoEnAsync(descarga.CapaId, desde, ct))) return;
 
         var zonas = await descarga.DescargarAsync(ct);
-        await repositorio.GuardarAsync(descarga.CapaId, zonas, hoy, reloj.GetUtcNow(), ct);
+        await repositorio.GuardarAsync(descarga.CapaId, zonas, desde, reloj.GetUtcNow(), ct);
         log.LogInformation("{Capa}: {Total} zonas guardadas.", descarga.CapaId, zonas.Count);
     }
+
+    private bool Reciente(DateTimeOffset? verificado) =>
+        reloj.GetUtcNow() - verificado < TimeSpan.FromHours(opciones.Value.HorasEntreDescargas);
 }

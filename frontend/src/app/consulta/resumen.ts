@@ -69,7 +69,7 @@ export function resumir(resultados: readonly ResultadoCapa[]): Resumen {
     return { tono: primero.nivel, titulo, principal: primero, otros: avisos.slice(1) };
   }
   if (avisos.length && avisos.every((a) => a.comprobado)) {
-    return { tono: 'sin_aviso', titulo: 'Hoy no hay aviso', principal: null, otros: [] };
+    return { tono: 'sin_aviso', titulo: 'Por ahora no hay aviso', principal: null, otros: [] };
   }
   return { tono: 'sin_comprobar', titulo: 'No pudimos comprobar todos los avisos', principal: null, otros: avisos };
 }

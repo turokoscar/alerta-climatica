@@ -14,10 +14,13 @@ public interface IMapaServicio
 public sealed class MapaServicio(
     IMapaAvisos avisos, IMapaTerreno terreno, TimeProvider reloj, ILogger<MapaServicio> log) : IMapaServicio
 {
-    public async Task<IReadOnlyList<FormaAviso>> AvisoAsync(string capaId, Cuadro cuadro, CancellationToken ct) =>
-        // Sin copia de hoy se informa la falla: un mapa vacío se leería como "no hay aviso".
-        await avisos.ObtenerAsync(capaId, reloj.Hoy(), cuadro, ct)
-            ?? throw new FuenteNoDisponibleException("No tenemos el aviso de hoy.");
+    public async Task<IReadOnlyList<FormaAviso>> AvisoAsync(string capaId, Cuadro cuadro, CancellationToken ct)
+    {
+        foreach (var fecha in reloj.FechasVigentes(capaId))
+            if (await avisos.ObtenerAsync(capaId, fecha, cuadro, ct) is { } formas) return formas;
+        // Sin copia vigente se informa la falla: un mapa vacío se leería como "no hay aviso".
+        throw new FuenteNoDisponibleException("No tenemos un aviso vigente.");
+    }
 
     public Task<byte[]?> TerrenoAsync(string capaId, Cuadro cuadro, CancellationToken ct) =>
         Intentar(() => terreno.ImagenAsync(capaId, cuadro, ct), ct);

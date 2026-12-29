@@ -36,18 +36,18 @@ public sealed class AvisosRepositorio(IDbContextFactory<AlertaFenDbContext> fabr
     }
 
     public async Task GuardarAsync(
-        string capaId, IReadOnlyList<ZonaDescargada> zonas, DateOnly hoy, DateTimeOffset ahora, CancellationToken ct)
+        string capaId, IReadOnlyList<ZonaDescargada> zonas, DateOnly desde, DateTimeOffset ahora, CancellationToken ct)
     {
         await using var db = await fabrica.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         var fechas = zonas.Select(z => z.Fecha).Distinct().ToList();
-        await db.Emisiones.Where(e => e.CapaId == capaId && (e.Fecha < hoy || fechas.Contains(e.Fecha))).ExecuteDeleteAsync(ct);
+        await db.Emisiones.Where(e => e.CapaId == capaId && (e.Fecha < desde || fechas.Contains(e.Fecha))).ExecuteDeleteAsync(ct);
         // Si la fuente ya publica solo mañana, el aviso de hoy sigue siendo el último para hoy.
         await db.Emisiones.Where(e => e.CapaId == capaId).ExecuteUpdateAsync(u => u.SetProperty(e => e.VerificadoEn, ahora), ct);
 
         db.ChangeTracker.AutoDetectChangesEnabled = false;
-        db.Emisiones.AddRange(zonas.Where(z => z.Fecha >= hoy).GroupBy(z => z.Fecha).Select(g => new EmisionAviso
+        db.Emisiones.AddRange(zonas.Where(z => z.Fecha >= desde).GroupBy(z => z.Fecha).Select(g => new EmisionAviso
         {
             CapaId = capaId,
             Fecha = g.Key,
