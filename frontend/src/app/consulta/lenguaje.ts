@@ -32,6 +32,46 @@ export function peligroSencillo(oficial: string): string {
   return texto[0].toUpperCase() + texto.slice(1);
 }
 
+/** Términos de Provías Nacional. El orden importa: gana el primero que coincide. */
+const TERMINOS_VIALES: [RegExp, string][] = [
+  [/huaico/, 'Huaico en la carretera'],
+  [/derrumbe|deslizamiento/, 'Derrumbe en la carretera'],
+  [/inundaci/, 'Carretera inundada'],
+  [/desborde/, 'Desborde de agua'],
+  [/nevada/, 'Nieve en la carretera'],
+  [/arenamiento/, 'Arena en la carretera'],
+  [/(colapso|destruccion) (parcial )?(de |del |la |losa )*(puente|ponton)/, 'Puente caído'],
+  [/puente|ponton/, 'Puente dañado'],
+  [/tunel/, 'Túnel dañado'],
+  [/alcantarilla|obra de arte/, 'Desagüe de la carretera dañado'],
+  [/muro/, 'Muro de la carretera dañado'],
+  [/(perdida|colapso|destruccion).*(plataforma|berma|calzada)/, 'Se cayó parte de la carretera'],
+  [/erosion|socavacion/, 'El agua desgastó la carretera'],
+  [/asentamiento|deformacion|ahuellamiento/, 'Carretera hundida'],
+];
+
+/** "COLAPSO DE PUENTE" → "Puente caído". Si no se reconoce, se conserva el término oficial. */
+export function emergenciaSencilla(oficial: string): string {
+  const t = normalizar(oficial.toLowerCase());
+  return TERMINOS_VIALES.find(([patron]) => patron.test(t))?.[1] ?? oficial[0].toUpperCase() + oficial.slice(1).toLowerCase();
+}
+
+const MENORES = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'a', 'en']);
+
+/** "PUENTE LA PAZ" → "Puente la Paz". */
+export function nombrePropio(texto: string): string {
+  return texto
+    .toLowerCase()
+    .split(/\s+/)
+    .map((p, i) => (i && MENORES.has(p) ? p : p.replace(/\p{L}/u, (l) => l.toUpperCase())))
+    .join(' ');
+}
+
+export function distancia(metros: number): string {
+  if (metros < 10) return 'aquí';
+  return metros < 1000 ? `a ${metros} m` : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
 function normalizar(s: string): string {
   // \w no incluye tildes: se quitan para que los patrones funcionen.
   return s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

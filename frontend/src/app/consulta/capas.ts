@@ -1,6 +1,8 @@
 import * as L from 'leaflet';
-import { peligroSencillo } from './lenguaje';
+import { EmergenciaVial } from '../core/consulta.models';
+import { emergenciaSencilla, nombrePropio, peligroSencillo } from './lenguaje';
 import { COLORES } from './resumen';
+import { PASO } from './vias';
 
 export type IdFondo = 'calles' | 'satelite' | 'relieve';
 
@@ -55,6 +57,7 @@ export const FONDOS: readonly { id: IdFondo; nombre: string; crear: () => L.Laye
 const TRANSPARENCIA = 0.6;
 const PERU = L.latLngBounds([-18.5, -81.5], [0.1, -68.5]);
 const COLOR_CRITICO = '#7a1fa2';
+const COLOR_VIA = { cerrada: '#1b1f23', abierta: '#1479c9' };
 
 const AVISO = [
   { color: COLORES[2].fondo, texto: 'Moderado' },
@@ -129,7 +132,7 @@ function lugaresCriticos(alFallar: () => void): L.Layer {
     .then((lugares: LugarCritico[]) => {
       for (const l of lugares) {
         L.circleMarker([l.lat, l.lon], { renderer, radius: 7, color: '#fff', weight: 2, fillColor: COLOR_CRITICO, fillOpacity: 1 })
-          .bindPopup(() => ficha(l))
+          .bindPopup(() => ficha(peligroSencillo(l.peligro), l.distrito ? `${l.nombre}, ${l.distrito}` : l.nombre))
           .addTo(capa);
       }
     })
@@ -138,20 +141,54 @@ function lugaresCriticos(alFallar: () => void): L.Layer {
 }
 
 /** Con nodos y textContent: los nombres vienen de una fuente externa. */
-function ficha(l: LugarCritico): HTMLElement {
+function ficha(titulo: string, ...lineas: string[]): HTMLElement {
   const caja = document.createElement('div');
-  const peligro = document.createElement('strong');
-  peligro.textContent = peligroSencillo(l.peligro);
-  const lugar = document.createElement('div');
-  lugar.textContent = l.distrito ? `${l.nombre}, ${l.distrito}` : l.nombre;
-  caja.append(peligro, lugar);
+  const fuerte = document.createElement('strong');
+  fuerte.textContent = titulo;
+  caja.append(fuerte);
+  for (const texto of lineas) {
+    const linea = document.createElement('div');
+    linea.textContent = texto;
+    caja.append(linea);
+  }
   return caja;
+}
+
+function carreteras(alFallar: () => void): L.Layer {
+  const capa = L.layerGroup([], { attribution: 'Carreteras: Provías Nacional' });
+  const renderer = L.canvas({ tolerance: 8 });
+  fetch('/api/v1/vias')
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then(({ lista }: { lista: (EmergenciaVial & { lat: number; lon: number })[] }) => {
+      // Las cerradas se pintan al final para que queden encima.
+      for (const e of [...lista].sort((a, b) => +(a.paso === 'interrumpido') - +(b.paso === 'interrumpido'))) {
+        const color = e.paso === 'interrumpido' ? COLOR_VIA.cerrada : COLOR_VIA.abierta;
+        const lugar = e.sector ? `${nombrePropio(e.sector)}, carretera ${e.ruta}` : `Carretera ${e.ruta}`;
+        const desde = e.fecha ? ` desde el ${e.fecha.split('-').reverse().join('/')}` : '';
+        L.circleMarker([e.lat, e.lon], { renderer, radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 })
+          .bindPopup(() => ficha(emergenciaSencilla(e.tipo), lugar, PASO[e.paso] + desde))
+          .addTo(capa);
+      }
+    })
+    .catch(alFallar);
+  return capa;
 }
 
 /** Los colores del terreno son los de la leyenda oficial de INGEMMET. */
 export const CAPAS: readonly CapaMapa[] = [
   { id: 'lluvia', grupo: 'Hoy', nombre: 'Aviso de lluvia', leyenda: AVISO, zoomMinimo: 4, crear: aviso('lluvia_24h', 4) },
   { id: 'huaicos', grupo: 'Hoy', nombre: 'Aviso de huaicos', leyenda: AVISO, zoomMinimo: 7, crear: aviso('activacion_quebradas', 7) },
+  {
+    id: 'carreteras',
+    grupo: 'Hoy',
+    nombre: 'Carreteras afectadas',
+    leyenda: [
+      { color: COLOR_VIA.cerrada, texto: 'No hay paso' },
+      { color: COLOR_VIA.abierta, texto: 'Paso restringido o por confirmar' },
+    ],
+    zoomMinimo: 0,
+    crear: carreteras,
+  },
   {
     id: 'criticos',
     grupo: 'Cómo es el terreno',

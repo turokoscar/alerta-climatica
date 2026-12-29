@@ -42,6 +42,13 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
     - El nivel se lee del color del cuadro. Coincidió con la consulta oficial en 80 puntos, y en 9 consultas (5 puntos, 1 GPS con margen y 3 zonas) repetidas con INGEMMET desconectado.
     - Con copia se espera a INGEMMET 6 segundos como máximo. La copia se renueva a los 30 días y se muestra con su fecha.
     - Es una copia parcial de respaldo. Confirmar con INGEMMET que la autoriza; si pide retirarla, basta con vaciar la tabla `cuadro_terreno` y quitar `FuenteConCopia`.
+17. **Carreteras afectadas, de Provías Nacional:** tarjeta con lo reportado a menos de 20 km y capa en el mapa.
+    - Se usa la lista del visor público `wsgcv.proviasnac.gob.pe/emergenciavial`. Su servicio de mapas ArcGIS se descartó: el 29/12/2026 su dato más reciente era de septiembre.
+    - El servidor descarga la lista del país cada 15 minutos como máximo, solo si alguien consulta. La ubicación de la persona no se envía a Provías.
+    - Se omiten las obras de prevención y los puntos con paso normal. Las vías cerradas van primero.
+    - Una lista vacía se trata como falla: así responde el visor cuando le falta un parámetro. Si no responde, se usa la copia con su hora, hasta 24 horas.
+    - No es una API documentada y puede cambiar sin aviso. Pendiente: pedir a Provías Nacional la confirmación de uso.
+    - Solo cubre la red vial nacional; se dice en la tarjeta.
 
 ### Qué aparece arriba
 

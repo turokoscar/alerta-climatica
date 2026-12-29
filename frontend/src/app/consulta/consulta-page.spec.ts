@@ -69,6 +69,7 @@ describe('ConsultaPage', () => {
   afterEach(() => {
     http.match(pedido('terreno'));
     http.match('/api/v1/clima'); // Se prueba en clima.spec.ts.
+    http.match('/api/v1/vias'); // Se prueba en clima.spec.ts.
     http.verify();
   });
 
@@ -185,9 +186,11 @@ describe('ConsultaPage', () => {
   it('vuelve a intentar la misma consulta', async () => {
     await tocar([-12, -77]);
     http.expectNone('/api/v1/clima');
+    http.expectNone('/api/v1/vias');
     avisos().flush(RESPUESTA);
     await f.whenStable();
     http.expectOne('/api/v1/clima').flush(null, { status: 503, statusText: 'x' });
+    http.expectOne('/api/v1/vias').flush(null, { status: 503, statusText: 'x' });
     await f.whenStable();
     expect(texto()).toContain('Referencial');
     await pulsar('Volver a intentar');

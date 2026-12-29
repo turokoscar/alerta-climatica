@@ -5,8 +5,9 @@ import { ClimaTarjeta } from './clima';
 import { Consejos } from './consejos';
 import { Escena } from './escena';
 import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
-import { peligroSencillo } from './lenguaje';
+import { distancia, peligroSencillo } from './lenguaje';
 import { COLORES, COLOR_NIVEL, Nivel, resumir } from './resumen';
+import { ViasTarjeta } from './vias';
 
 const LUGARES_VISIBLES = 3;
 
@@ -18,7 +19,7 @@ const REGIONES_SAMU = new Set([
 
 @Component({
   selector: 'app-resultado',
-  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro],
+  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro, ViasTarjeta],
   templateUrl: './resultado.html',
 })
 export class Resultado {
@@ -109,6 +110,7 @@ export class Resultado {
   }
 
   protected readonly peligro = peligroSencillo;
+  protected readonly distancia = distancia;
 
   /** Dibujo del primer peligro nombrado, que es el principal en el inventario. */
   protected iconoPeligro(oficial: string): TipoPeligro {
@@ -135,11 +137,6 @@ export class Resultado {
     if (r.niveles.length) return r.niveles[0].etiqueta;
     if (r.motivo === 'sin_cruce') return 'No hay lugares registrados cerca. No significa que no haya peligro.';
     return 'Sin información. No significa que no haya peligro.';
-  }
-
-  protected distancia(metros: number): string {
-    if (metros < 10) return 'aquí';
-    return metros < 1000 ? `a ${metros} m` : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`;
   }
 
   /** Fechas sin hora: se tratan en UTC para que la zona horaria no las mueva un día. */

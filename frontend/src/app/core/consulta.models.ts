@@ -29,6 +29,27 @@ export interface Clima {
   tramos: { desde: number; hasta: number; temperatura: number; lluviaMm: number; cielo: Cielo }[];
 }
 
+export type Paso = 'interrumpido' | 'restringido' | 'por_confirmar';
+
+export interface EmergenciaVial {
+  paso: Paso;
+  /** Tal como lo publica Provías Nacional. */
+  tipo: string;
+  ruta: string;
+  sector: string | null;
+  fecha: string | null;
+}
+
+export type ViaCercana = EmergenciaVial & { distanciaMetros: number };
+
+export interface Vias {
+  radioKm: number;
+  obtenidoEn: string;
+  /** La fuente no respondió y se muestra la última copia. */
+  desactualizado: boolean;
+  emergencias: ViaCercana[];
+}
+
 export interface ResultadoCapa {
   tema: string;
   nombre: string;

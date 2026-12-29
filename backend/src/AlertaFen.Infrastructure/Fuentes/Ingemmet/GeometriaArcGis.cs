@@ -1,6 +1,5 @@
 using System.Text.Json;
 using NetTopologySuite.Geometries;
-using NetTopologySuite.Geometries.Utilities;
 
 namespace AlertaFen.Infrastructure.Fuentes.Ingemmet;
 
@@ -18,13 +17,6 @@ public static class GeometriaArcGis
         Polygon p => (Poligono(p), "esriGeometryPolygon"),
         _ => throw new NotSupportedException($"Geometría no admitida: {geometria.GeometryType}")
     };
-
-    /// <summary>Distancia en metros entre un punto y la geometría; 0 si está dentro. Válida para distancias cortas.</summary>
-    public static double DistanciaMetros(Geometry geometria, double lon, double lat)
-    {
-        var escala = AffineTransformation.ScaleInstance(MetrosPorGrado * Math.Cos(lat * Math.PI / 180), MetrosPorGrado);
-        return escala.Transform(geometria).Distance(escala.Transform(new Point(lon, lat)));
-    }
 
     private static readonly object Wgs84 = new { wkid = 4326 };
 
