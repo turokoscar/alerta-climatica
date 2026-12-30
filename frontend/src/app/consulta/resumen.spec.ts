@@ -27,7 +27,7 @@ describe('resumir', () => {
   });
 
   it('dice que no hay aviso solo si comprobó los dos', () => {
-    expect(caso(SIN_AVISO, SIN_AVISO).titulo).toBe('Por ahora no hay aviso');
+    expect(caso(SIN_AVISO, SIN_AVISO).titulo).toBe('Sin aviso de lluvia ni huaicos');
     for (const falla of [CAIDA, SIN_CLASIFICAR]) {
       expect(caso(SIN_AVISO, falla).tono).toBe('sin_comprobar');
       expect(caso(falla, SIN_AVISO).tono).toBe('sin_comprobar');

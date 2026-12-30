@@ -15,3 +15,5 @@ solicitudes/
 
 # Clave del API de SENAMHI
 secretos_api.txt
+# Especificación del API, propiedad de SENAMHI
+senamhi-observatorio-openapi.json

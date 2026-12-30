@@ -7,6 +7,7 @@ import { Escena } from './escena';
 import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { distancia, peligroSencillo } from './lenguaje';
 import { COLORES, COLOR_NIVEL, FEMENINO, Nivel, resumir } from './resumen';
+import { RiosTarjeta } from './rios';
 import { ViasTarjeta } from './vias';
 
 const LUGARES_VISIBLES = 3;
@@ -19,13 +20,15 @@ const REGIONES_SAMU = new Set([
 
 @Component({
   selector: 'app-resultado',
-  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro, ViasTarjeta],
+  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro, RiosTarjeta, ViasTarjeta],
   templateUrl: './resultado.html',
 })
 export class Resultado {
   readonly respuesta = input.required<ConsultaRespuesta>();
   /** Sin geometría no se muestra el clima. */
   readonly geometria = input<Geometria | null>(null);
+  /** Radio de error del GPS, si se usó. */
+  readonly precisionMetros = input<number | null>(null);
   readonly terreno = input.required<Terreno>();
   readonly verMapa = output<void>();
   readonly reintentar = output<void>();
@@ -63,7 +66,7 @@ export class Resultado {
   protected readonly bajada = computed(() => {
     const { tono, principal } = this.resumen();
     if (tono === 'sin_aviso')
-      return `Ni de lluvia ni de huaicos, según SENAMHI${this.fechaAviso()}. Igual mantente atento: puede haber peligro.`;
+      return `Según SENAMHI${this.fechaAviso()}. Igual mantente atento: puede haber peligro.`;
     if (!principal?.nivel) return 'Vuelve a intentar en unos minutos. No significa que no haya peligro.';
     const { capa, nivel } = principal;
     const zona = capa.niveles.length > 1 ? ' Es el nivel más alto dentro de la zona.' : '';

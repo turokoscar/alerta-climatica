@@ -1,6 +1,7 @@
 using AlertaFen.Application.Clima;
 using AlertaFen.Application.Consultas;
 using AlertaFen.Application.Mapa;
+using AlertaFen.Application.Rios;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AlertaFen.Application;
@@ -14,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<IClimaServicio, ClimaServicio>();
         services.AddScoped<IMapaServicio, MapaServicio>();
         services.AddScoped<IConsultaServicio, ConsultaServicio>();
+        services.AddScoped<IRiosServicio, RiosServicio>();
         return services;
     }
 }

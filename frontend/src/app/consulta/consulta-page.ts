@@ -225,7 +225,7 @@ export class ConsultaPage {
     });
   }
 
-  private precision(): number | null {
+  protected precision(): number | null {
     return this.punto()?.precisionMetros ?? null;
   }
 

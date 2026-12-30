@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Clima, ConsultaRespuesta, Coordenada, Geometria, ResultadoCapa } from './consulta.models';
+import { Clima, ConsultaRespuesta, Coordenada, Geometria, ResultadoCapa, Rios } from './consulta.models';
 
 @Injectable({ providedIn: 'root' })
 export class ConsultaApi {
@@ -10,6 +10,10 @@ export class ConsultaApi {
   /** Las coordenadas van en el cuerpo, nunca en la URL. */
   consultar(tipo: ResultadoCapa['tipo'], geometria: Geometria, precisionMetros: number | null): Observable<ConsultaRespuesta> {
     return this.http.post<ConsultaRespuesta>('/api/v1/consultas', { tipo, geometria, precisionMetros });
+  }
+
+  rios(geometria: Geometria, precisionMetros: number | null): Observable<Rios> {
+    return this.http.post<Rios>('/api/v1/rios', { geometria, precisionMetros });
   }
 
   clima(geometria: Geometria): Observable<Clima> {

@@ -35,9 +35,10 @@ Hacer commit y ejecutar otra vez `./despliegue/deploy_alerta_fen.sh`. Corre las 
 ```bash
 cd ~/deploy/alerta-fen/despliegue
 sudo docker compose --env-file alerta-fen.env ps
-sudo docker logs --tail 50 alerta-fen-api      # "zonas guardadas" confirma la descarga de SENAMHI
+sudo docker logs --tail 50 alerta-fen-api      # "zonas guardadas" confirma la descarga de SENAMHI; "Ríos: N avisos", la API con clave
 ```
 
+- **Si dice "Falló la lista de avisos de ríos":** 401 es clave incorrecta; 403, que SENAMHI no autoriza la IP del servidor; 429, límite de consultas superado.
 - **Volver a una versión anterior:** `git switch --detach <commit>` y desplegar. Si ese commit es previo a una migración, revisar antes la base de datos.
 - **Copias de seguridad:** no hacen falta. La base solo guarda datos públicos que se descargan de nuevo.
 - **Privacidad:** la web y la API no registran IP ni coordenadas. Nginx Proxy Manager sí registra las IP en sus propios archivos, pero no las coordenadas, que viajan en el cuerpo de la petición.

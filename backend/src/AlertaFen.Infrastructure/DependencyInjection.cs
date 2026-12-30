@@ -4,6 +4,7 @@ using AlertaFen.Application.Abstracciones;
 using AlertaFen.Application.Avisos;
 using AlertaFen.Application.Clima;
 using AlertaFen.Application.Mapa;
+using AlertaFen.Application.Rios;
 using AlertaFen.Domain.Capas;
 using AlertaFen.Infrastructure.Fuentes.Ingemmet;
 using AlertaFen.Infrastructure.Fuentes.OpenMeteo;
@@ -33,6 +34,7 @@ public static class DependencyInjection
 
         services.AddIngemmet(config);
         services.AddSenamhi(config);
+        services.AddRios(config);
         services.AddOpenMeteo(config);
         return services;
     }
@@ -104,6 +106,28 @@ public static class DependencyInjection
                     : fuente;
             });
         }
+    }
+
+    private static void AddRios(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddSingleton<RiosSenamhi>();
+        services.AddSingleton<ICopiaRios>(sp => sp.GetRequiredService<RiosSenamhi>());
+        services.AddHostedService<TrabajadorRios>();
+        services.AddHttpClient(RiosSenamhi.Cliente, c =>
+            {
+                c.BaseAddress = new Uri(config["Senamhi:UrlApi"] ?? "https://interoperabilidad.senamhi.gob.pe/api/");
+                c.Timeout = Timeout.InfiniteTimeSpan; // Los tiempos los controla la política de abajo.
+                if (config[TrabajadorRios.Clave] is { Length: > 0 } clave) c.DefaultRequestHeaders.Add("apikey", clave.Trim());
+            })
+            .RedactLoggedHeaders(["apikey"])
+            // Sin redirecciones: la clave nunca debe llegar a otro servidor.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .AddResilienceHandler("rios", p => p
+                .AddRetry(new HttpRetryStrategyOptions { MaxRetryAttempts = 2, Delay = TimeSpan.FromSeconds(2) })
+                // La cuenta admite 1000 consultas al día y 60 por minuto, y se comparte con el equipo de desarrollo.
+                .AddRateLimiter(new FixedWindowRateLimiter(new() { PermitLimit = 600, Window = TimeSpan.FromDays(1) }))
+                .AddRateLimiter(new FixedWindowRateLimiter(new() { PermitLimit = 40, Window = TimeSpan.FromMinutes(1), QueueLimit = 100 }))
+                .AddTimeout(TimeSpan.FromSeconds(15)));
     }
 
     private static void AddIngemmet(this IServiceCollection services, IConfiguration config)

@@ -37,10 +37,10 @@ describe('Resultado', () => {
   });
 
   it('sin aviso o sin copia de hoy no tranquiliza', async () => {
-    expect(await texto({ estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] })).toContain('según SENAMHI, lunes 28 de diciembre. Igual mantente atento: puede haber peligro');
+    expect(await texto({ estado: 'sin_dato', motivo: 'sin_cruce', niveles: [] })).toContain('Según SENAMHI, lunes 28 de diciembre. Igual mantente atento: puede haber peligro');
     const t = await texto({ estado: 'no_disponible', niveles: [], fechaDato: null });
     expect(t).toContain('No pudimos comprobar todos los avisos');
-    expect(t).not.toContain('Por ahora no hay aviso');
+    expect(t).not.toContain('Sin aviso de lluvia ni huaicos');
     expect(t).not.toContain('no_disponible');
   });
 

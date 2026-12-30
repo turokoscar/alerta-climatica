@@ -29,6 +29,28 @@ export interface Clima {
   tramos: { desde: number; hasta: number; temperatura: number; lluviaMm: number; cielo: Cielo }[];
 }
 
+export interface SitioCercano {
+  nombre: string;
+  distanciaMetros: number;
+}
+
+export interface RioCercano {
+  rio: string;
+  /** 2 moderado, 3 fuerte, 4 extremo. */
+  nivel: number;
+  fin: string;
+  medidoEn: string | null;
+  estacion: SitioCercano;
+  /** El más cercano de los que podrían afectarse, si hay uno cerca. */
+  poblado: SitioCercano | null;
+}
+
+export interface Rios {
+  radioKm: number;
+  obtenidoEn: string;
+  avisos: RioCercano[];
+}
+
 export type Paso = 'interrumpido' | 'restringido' | 'por_confirmar';
 
 export interface EmergenciaVial {

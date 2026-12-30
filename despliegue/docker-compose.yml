@@ -20,6 +20,8 @@ x-api: &api
     ConnectionStrings__AlertaFen: "Host=alerta-fen-db;Database=alerta_fen;Username=alerta_fen;Password=${CLAVE_BD:?Falta CLAVE_BD en alerta-fen.env}"
     # Usa la IP real que envía alerta-fen-ui, para que el límite de consultas sea por visitante.
     ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    # Sin la clave, la web funciona pero no muestra los avisos de ríos.
+    Senamhi__ApiKey: ${SENAMHI_API_KEY:-}
 
 x-comun: &comun
   restart: unless-stopped

@@ -55,6 +55,14 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
     - Una lista vacía se trata como falla: así responde el visor cuando le falta un parámetro. Si no responde, se usa la copia de esa visita, con su hora.
     - No es una API documentada y puede cambiar sin aviso. Pendiente: pedir a Provías Nacional la confirmación de uso.
     - Solo cubre la red vial nacional; se dice en la tarjeta.
+18. **Avisos de crecida de ríos, de la API con clave de SENAMHI:** tarjeta debajo de la cabecera, con los vigentes a menos de 20 km de la estación o de un poblado que podría afectarse.
+    - **No cambian el título de la pantalla.** SENAMHI los emite por estación y no dibuja la zona inundable: solo se sabe que el río está cerca, y así se dice.
+    - De cada río se muestra el aviso más grave y, si empatan, el más cercano. Siempre va la hora de la medición, que puede ser de varios días antes: el detalle no cambia después de emitido.
+    - Los avisos por río muy bajo (`trend: descending`) no se muestran.
+    - La lista se pide cada 15 minutos y el detalle de cada aviso, una sola vez: cerca de 100 a 150 consultas al día, de las 1000 permitidas. La copia va en memoria. Con más de 2 horas sin respuesta se dice "no pudimos comprobar".
+    - La distancia se calcula en nuestro servidor: el lugar no se envía a SENAMHI. La clave no llega al navegador ni al repositorio.
+    - La especificación OpenAPI de SENAMHI no se versiona. No declara la clave ni los errores 401, 403, 422, 429 y 500, que sí figuran en su guía.
+    - Se descartó el aviso de lluvia a corto plazo de la misma API: el más reciente era de agosto y varios se publicaron horas o semanas después.
 
 ### Qué aparece arriba
 
@@ -62,7 +70,7 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
 | --- | --- | --- |
 | Uno o ambos con nivel | El de mayor nivel. El otro va en la tarjeta siguiente | El del nivel |
 | Ambos con el mismo nivel | "Lluvia y huaicos: fuerte" | El del nivel |
-| Ambos consultados, sin aviso | "Por ahora no hay aviso" | Celeste |
+| Ambos consultados, sin aviso | "Sin aviso de lluvia ni huaicos" | Celeste |
 | Sin nivel, y al menos uno no disponible o sin clasificar | "No pudimos comprobar todos los avisos" | Gris, con "Volver a intentar" |
 | Con nivel, pero la copia está desactualizada | El del nivel, con "La fuente no respondió; dato de las HH:MM" | El del nivel |
 
