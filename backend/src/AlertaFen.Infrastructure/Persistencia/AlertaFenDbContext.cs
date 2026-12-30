@@ -1,7 +1,10 @@
 using AlertaFen.Domain.Avisos;
+using System.Text.Json;
+using AlertaFen.Domain.Salud;
 using AlertaFen.Domain.Terreno;
 using AlertaFen.Domain.Territorio;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace AlertaFen.Infrastructure.Persistencia;
 
@@ -12,6 +15,8 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
     public DbSet<EmisionAviso> Emisiones => Set<EmisionAviso>();
     public DbSet<AvisoMeteorologico> Meteorologicos => Set<AvisoMeteorologico>();
     public DbSet<CuadroTerreno> CuadrosTerreno => Set<CuadroTerreno>();
+
+    public DbSet<ReporteSalud> ReportesSalud => Set<ReporteSalud>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -52,6 +57,23 @@ public sealed class AlertaFenDbContext(DbContextOptions<AlertaFenDbContext> opti
             e.Property(x => x.Numero).HasColumnName("numero");
             e.Property(x => x.EsLluvia).HasColumnName("es_lluvia");
             e.Property(x => x.RevisadoEn).HasColumnName("revisado_en");
+        });
+        b.Entity<ReporteSalud>(e =>
+        {
+            e.ToTable("reporte_salud");
+            e.HasKey(x => x.Enfermedad);
+            e.Property(x => x.Enfermedad).HasColumnName("enfermedad").HasMaxLength(30);
+            e.Property(x => x.Anio).HasColumnName("anio");
+            e.Property(x => x.Corte).HasColumnName("corte");
+            e.Property(x => x.ObtenidoEn).HasColumnName("obtenido_en");
+            e.Property(x => x.PorDistrito).HasColumnName("por_distrito").HasColumnType("jsonb").HasConversion(
+                v => JsonSerializer.Serialize(v, JsonSerializerOptions.Default),
+                v => JsonSerializer.Deserialize<Dictionary<string, int>>(v, JsonSerializerOptions.Default)!,
+                new ValueComparer<Dictionary<string, int>>(favorStructuralComparisons: false)); // Se reemplaza completo, nunca se modifica.
+            e.Property(x => x.PorSemana).HasColumnName("por_semana").HasColumnType("jsonb").HasConversion(
+                v => JsonSerializer.Serialize(v, JsonSerializerOptions.Default),
+                v => JsonSerializer.Deserialize<Dictionary<string, int[]>>(v, JsonSerializerOptions.Default)!,
+                new ValueComparer<Dictionary<string, int[]>>(favorStructuralComparisons: false));
         });
         b.Entity<CuadroTerreno>(e =>
         {

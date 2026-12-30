@@ -35,6 +35,8 @@ Para añadir una fuente: implementar `IFuenteCapa` en Infrastructure y registrar
 
 **SENAMHI** (lluvia y huaicos de 24 horas, y avisos meteorológicos de lluvia): la propia API descarga los avisos en segundo plano y los guarda en PostGIS. Los tiempos se cambian en la sección `Avisos`; con `Avisos__IngestaActiva=false` se desactiva.
 
+**Dengue y leptospirosis** (sala diaria del CDC-MINSA): se lee una vez al día y se guarda en la tabla `reporte_salud`. El registro dice "Salud: reporte con corte al…" cuando se guarda.
+
 **Ríos** (API de SENAMHI, con clave): se pasa en la variable `Senamhi__ApiKey`. Sin ella, la app funciona y dice que no pudo comprobar los ríos.
 
 ## Frontend

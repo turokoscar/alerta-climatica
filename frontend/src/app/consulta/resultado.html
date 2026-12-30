@@ -126,6 +126,10 @@
   <ng-container [ngTemplateOutlet]="clima" />
 }
 
+@if (geometria(); as g) {
+  <app-salud [geometria]="g" />
+}
+
 <!-- Recibe el foco al reintentar, porque el botón pulsado desaparece. -->
 <div #terrenoRef tabindex="-1" [attr.aria-busy]="terreno() === 'cargando'">
   <p class="sr-only" role="status">{{ terreno() === 'cargando' ? '' : 'Información del terreno lista' }}</p>

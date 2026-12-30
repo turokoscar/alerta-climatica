@@ -111,6 +111,40 @@ namespace AlertaFen.Infrastructure.Persistencia.Migraciones
                     b.ToTable("zona_aviso", (string)null);
                 });
 
+            modelBuilder.Entity("AlertaFen.Domain.Salud.ReporteSalud", b =>
+                {
+                    b.Property<string>("Enfermedad")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("enfermedad");
+
+                    b.Property<int>("Anio")
+                        .HasColumnType("integer")
+                        .HasColumnName("anio");
+
+                    b.Property<DateOnly>("Corte")
+                        .HasColumnType("date")
+                        .HasColumnName("corte");
+
+                    b.Property<DateTimeOffset>("ObtenidoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("obtenido_en");
+
+                    b.Property<string>("PorDistrito")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("por_distrito");
+
+                    b.Property<string>("PorSemana")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("por_semana");
+
+                    b.HasKey("Enfermedad");
+
+                    b.ToTable("reporte_salud", (string)null);
+                });
+
             modelBuilder.Entity("AlertaFen.Domain.Terreno.CuadroTerreno", b =>
                 {
                     b.Property<string>("CapaId")

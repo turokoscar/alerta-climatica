@@ -5,7 +5,9 @@ using AlertaFen.Application.Avisos;
 using AlertaFen.Application.Clima;
 using AlertaFen.Application.Mapa;
 using AlertaFen.Application.Rios;
+using AlertaFen.Application.Salud;
 using AlertaFen.Domain.Capas;
+using AlertaFen.Infrastructure.Fuentes.Cdc;
 using AlertaFen.Infrastructure.Fuentes.Ingemmet;
 using AlertaFen.Infrastructure.Fuentes.OpenMeteo;
 using AlertaFen.Infrastructure.Fuentes.Senamhi;
@@ -35,6 +37,11 @@ public static class DependencyInjection
         services.AddIngemmet(config);
         services.AddSenamhi(config);
         services.AddRios(config);
+
+        services.AddSingleton<IReportesSalud, ReportesSalud>();
+        services.AddSingleton(sp => new SalaDiaria(
+            new Uri(config["Salud:UrlSala"] ?? "wss://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/"), sp.GetRequiredService<TimeProvider>()));
+        services.AddHostedService<TrabajadorSalud>();
         services.AddOpenMeteo(config);
         return services;
     }

@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type TipoPeligro = 'lluvia' | 'huaico' | 'derrumbe' | 'rocas' | 'rio' | 'orilla' | 'via';
+export type TipoPeligro = 'lluvia' | 'huaico' | 'derrumbe' | 'rocas' | 'rio' | 'orilla' | 'via' | 'zancudo' | 'botas';
 export type TipoIcono = 'gps' | 'pin' | 'lista' | 'zona' | 'coord' | 'volver' | 'tel' | 'ruta' | 'capas' | 'sube' | 'baja' | 'subir' | 'nocruzar' | 'recargar' | 'info';
 
 /** Dibujo de un peligro en dos tonos: el color del texto y `--apoyo`. Siempre acompaña a una palabra. */
@@ -41,6 +41,17 @@ export type TipoIcono = 'gps' | 'pin' | 'lista' | 'zona' | 'coord' | 'volver' | 
         <svg:path d="M24 7v5M24 36v6" stroke="var(--apoyo)" stroke-width="3.5" stroke-linecap="round"/>
         <svg:path d="M4 19h40v11H4Z" fill="var(--apoyo)"/>
         <svg:path d="M12 30l7-11M23 30l7-11M34 30l7-11" stroke="currentColor" stroke-width="4"/>
+      }
+      @case ('zancudo') {
+        <svg:path d="M23 21C16 8 7 6 5 10s7 10 18 13ZM25 21C32 8 41 6 43 10s-7 10-18 13Z" fill="var(--apoyo)"/>
+        <svg:path d="M20 24L9 27 6 38M20 27l-7 6-1 11M28 24l11 3 3 11M28 27l7 6 1 11M24 13V4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <svg:circle cx="24" cy="16" r="4.5" fill="currentColor"/>
+        <svg:ellipse cx="24" cy="30" rx="4.5" ry="11" fill="currentColor"/>
+      }
+      @case ('botas') {
+        <svg:path d="M15 4h14v19c0 4 13 3 13 10v3H15Z" fill="currentColor"/>
+        <svg:path d="M15 10h14" stroke="var(--apoyo)" stroke-width="4"/>
+        <svg:path d="M3 38c5-4 9 4 14 0s9 4 14 0 9 4 14 0M3 45c5-4 9 4 14 0s9 4 14 0 9 4 14 0" stroke="var(--apoyo)" stroke-width="4" fill="none" stroke-linecap="round"/>
       }
       @case ('orilla') {
         <svg:path d="M2 26V10h27l-4 5 3 5-5 4 1 5-4 3Z" fill="currentColor"/>

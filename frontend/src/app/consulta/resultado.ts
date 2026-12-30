@@ -8,6 +8,7 @@ import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { distancia, peligroSencillo } from './lenguaje';
 import { COLORES, COLOR_NIVEL, FEMENINO, Nivel, resumir } from './resumen';
 import { RiosTarjeta } from './rios';
+import { SaludTarjeta } from './salud';
 import { ViasTarjeta } from './vias';
 
 const LUGARES_VISIBLES = 3;
@@ -20,7 +21,7 @@ const REGIONES_SAMU = new Set([
 
 @Component({
   selector: 'app-resultado',
-  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro, RiosTarjeta, ViasTarjeta],
+  imports: [ClimaTarjeta, Consejos, Escena, Icono, NgTemplateOutlet, Peligro, RiosTarjeta, SaludTarjeta, ViasTarjeta],
   templateUrl: './resultado.html',
 })
 export class Resultado {

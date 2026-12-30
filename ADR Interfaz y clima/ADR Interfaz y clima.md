@@ -68,6 +68,13 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
     - Se muestra el nivel más alto dentro del distrito, y así se dice. El clima se calcula para un punto interior.
     - El límite se simplifica a unos 100 m, tanto para consultar como para dibujar.
     - La lista es la del archivo de SENAMHI: puede faltar algún distrito de creación reciente, y algunos nombres no llevan tilde.
+20. **Casos de dengue y leptospirosis,** de la [sala situacional diaria del CDC-MINSA](https://app7.dge.gob.pe/maps2/shiny_sala_diaria_web/).
+    - Son casos reportados, no un aviso: la tarjeta va después de los avisos y no usa colores de peligro. Muestra el total del año en el distrito y las últimas 4 semanas en la región, porque la página no da las semanas por distrito.
+    - **No tiene API.** Es una página Shiny: el servidor abre una conexión al día y pide las mismas tablas que un visitante. Solo se guardan totales por distrito, sin datos de personas. Pendiente: pedir la confirmación de uso al Ministerio.
+    - Antes de guardar se comprueban el título, el año y la fecha de corte. Si la página cambia, se conserva el último reporte, con su fecha, hasta 30 días.
+    - La página no trae ubigeo: los distritos se reconocen por nombre. El 30/12/2026 coincidieron todos salvo 22 de los 659 de dengue y 25 de los 676 de leptospirosis, de creación reciente o ausentes de nuestro mapa. Si un distrito no figura, se dice "sin casos en el reporte", no "cero casos".
+    - El conteo empieza de nuevo cada enero; por eso siempre se indica el año.
+    - El mapa de calor de dengue se descartó: es semanal, más antiguo y no incluye leptospirosis.
 
 ### Qué aparece arriba
 

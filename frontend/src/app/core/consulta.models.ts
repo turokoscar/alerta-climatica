@@ -66,6 +66,22 @@ export interface Rios {
   avisos: RioCercano[];
 }
 
+export interface Enfermedad {
+  enfermedad: 'dengue' | 'leptospirosis';
+  anio: number;
+  corte: string;
+  /** Del año; nulo si el distrito no figura en el reporte. */
+  casosDistrito: number | null;
+  /** De todo el departamento, en las últimas `semanas`. */
+  casosRecientes: number;
+  semanas: number;
+}
+
+export interface Salud {
+  lugar: Lugar;
+  enfermedades: Enfermedad[];
+}
+
 export type Paso = 'interrumpido' | 'restringido' | 'por_confirmar';
 
 export interface EmergenciaVial {

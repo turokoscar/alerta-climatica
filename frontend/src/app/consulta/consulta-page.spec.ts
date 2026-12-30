@@ -75,6 +75,7 @@ describe('ConsultaPage', () => {
     http.match(pedido('terreno'));
     http.match('/api/v1/clima'); // Se prueba en clima.spec.ts.
     http.match('/api/v1/rios'); // Se prueba en rios.spec.ts.
+    http.match('/api/v1/salud'); // Se prueba en salud.spec.ts.
     http.verify();
   });
 

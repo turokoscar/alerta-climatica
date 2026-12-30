@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { Clima, ConsultaRespuesta, Coordenada, DistritoEnLista, Geometria, LimiteDistrito, ResultadoCapa, Rios } from './consulta.models';
+import { Clima, ConsultaRespuesta, Coordenada, DistritoEnLista, Geometria, LimiteDistrito, ResultadoCapa, Rios, Salud } from './consulta.models';
 
 @Injectable({ providedIn: 'root' })
 export class ConsultaApi {
@@ -14,6 +14,10 @@ export class ConsultaApi {
 
   rios(geometria: Geometria, precisionMetros: number | null): Observable<Rios> {
     return this.http.post<Rios>('/api/v1/rios', { ...lugar(geometria), precisionMetros });
+  }
+
+  salud(geometria: Geometria): Observable<Salud> {
+    return this.http.post<Salud>('/api/v1/salud', lugar(geometria));
   }
 
   distritos(): Observable<DistritoEnLista[]> {
