@@ -12,6 +12,14 @@ public sealed class ValidadorLugar(ITerritorioRepositorio territorio, IOptions<C
 
     public async Task<Geometry> ValidarAsync(ConsultaPeticion peticion, CancellationToken ct)
     {
+        // El límite de un distrito viene de nuestra base: no se le aplican los topes de las zonas dibujadas.
+        if (peticion.Ubigeo is not null)
+        {
+            if (peticion.Geometria is not null)
+                throw new SolicitudInvalidaException("lugar_ambiguo", "Envía un distrito o una geometría, no ambos.");
+            return (await DistritoAsync(peticion.Ubigeo, ct)).Geometria;
+        }
+
         var geometria = ValidarGeometria(peticion);
 
         var evaluacion = await territorio.EvaluarAsync(geometria, ct)
@@ -24,6 +32,10 @@ public sealed class ValidadorLugar(ITerritorioRepositorio territorio, IOptions<C
                 $"El área es muy grande. El máximo es {_opciones.MaximoAreaKm2:0} km².");
         return geometria;
     }
+
+    public async Task<DistritoConLimite> DistritoAsync(string? ubigeo, CancellationToken ct) =>
+        (ubigeo is { Length: 6 } ? await territorio.DistritoAsync(ubigeo, ct) : null)
+            ?? throw new SolicitudInvalidaException("distrito_desconocido", "No encontramos ese distrito.");
 
     private Geometry ValidarGeometria(ConsultaPeticion peticion)
     {

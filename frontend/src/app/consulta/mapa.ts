@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, afterNextRender, effect, input, output, signal, untracked, viewChild } from '@angular/core';
 import * as L from 'leaflet';
-import { Coordenada, Punto } from '../core/consulta.models';
+import { Coordenada, LimiteDistrito, Punto } from '../core/consulta.models';
 import { CAPAS, FONDOS, IdFondo } from './capas';
 import { Icono } from './iconos';
 
@@ -20,6 +20,9 @@ const PIN = L.divIcon({
   html: `<svg viewBox="0 0 48 58" width="40" height="48" aria-hidden="true"><path d="M24 56S4 38 4 22a20 20 0 0 1 40 0c0 16-20 34-20 34Z" fill="#0b4a5e" stroke="#fff" stroke-width="4"/><circle cx="24" cy="22" r="7" fill="#fff"/></svg>`,
 });
 
+/** Leaflet usa latitud y longitud, al revés que GeoJSON. */
+const latLng = (l: LimiteDistrito) => l.coordinates.map((p) => p.map((anillo) => anillo.map(([lon, lat]): L.LatLngTuple => [lat, lon])));
+
 @Component({
   selector: 'app-mapa',
   imports: [Icono],
@@ -29,6 +32,7 @@ const PIN = L.divIcon({
 export class Mapa implements OnDestroy {
   readonly punto = input<Punto | null>(null);
   readonly vertices = input<readonly Coordenada[]>([]);
+  readonly limite = input<LimiteDistrito | null>(null);
   /** Mientras se dibuja, dos toques seguidos no deben acercar el mapa. */
   readonly dibujando = input(false);
   /** La persona está eligiendo un lugar: tocar un lugar crítico también lo marca. */
@@ -80,12 +84,12 @@ export class Mapa implements OnDestroy {
         const { lat, lng } = e.latlng.wrap();
         this.marcado.emit({ lat, lon: lng });
       });
-      this.dibujar(this.punto(), this.vertices());
+      this.dibujar(this.punto(), this.vertices(), this.limite());
       this.ajustarZoom(this.dibujando());
       this.observador = new ResizeObserver(() => this.reajustar());
       this.observador.observe(this.contenedor().nativeElement);
     });
-    effect(() => this.dibujar(this.punto(), this.vertices()));
+    effect(() => this.dibujar(this.punto(), this.vertices(), this.limite()));
     effect(() => this.ajustarZoom(this.dibujando()));
     effect(() => this.pintarFondo(this.fondo()));
     effect(() => this.pintarCapas(this.activas()));
@@ -149,7 +153,10 @@ export class Mapa implements OnDestroy {
 
     const punto = this.punto();
     const zona = this.vertices();
-    if (punto) {
+    const limite = this.limite();
+    if (limite) {
+      mapa.fitBounds(L.polygon(latLng(limite)).getBounds(), { padding: [24, 24], animate: false });
+    } else if (punto) {
       mapa.setView([punto.lat, punto.lon], mapa.getZoom(), { animate: false });
     } else if (zona.length > 2 && !this.dibujando()) {
       mapa.fitBounds(zona.map((v): L.LatLngTuple => [v.lat, v.lon]), { padding: [24, 24], animate: false });
@@ -164,9 +171,13 @@ export class Mapa implements OnDestroy {
     else this.mapa?.doubleClickZoom.enable();
   }
 
-  private dibujar(p: Punto | null, vertices: readonly Coordenada[]): void {
+  private dibujar(p: Punto | null, vertices: readonly Coordenada[], limite: LimiteDistrito | null): void {
     if (!this.mapa) return;
     this.dibujo.clearLayers();
+    if (limite) {
+      const forma = L.polygon(latLng(limite), { color: '#0b4a5e', weight: 3, fillOpacity: 0.1, interactive: false }).addTo(this.dibujo);
+      this.mapa.fitBounds(forma.getBounds(), { padding: [24, 24] });
+    }
     if (vertices.length) this.dibujarZona(vertices);
     if (!p) return;
     const centro: L.LatLngTuple = [p.lat, p.lon];

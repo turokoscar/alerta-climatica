@@ -98,7 +98,7 @@ export class DibujoCielo {
         }
       </ul>
       <p class="mt-3 text-sm leading-snug text-suave">
-        Pronóstico aproximado de <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Si no coincide con el aviso de SENAMHI, haz caso al aviso.
+        Pronóstico aproximado de <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. @if (geometria().type === 'MultiPolygon') { Calculado para un punto dentro del distrito. } Si no coincide con el aviso de SENAMHI, haz caso al aviso.
       </p>
     } @else {
       <p class="mt-2" role="status">{{ clima() === null ? 'No pudimos traer el clima.' : 'Buscando el clima…' }}</p>

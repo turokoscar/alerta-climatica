@@ -63,6 +63,11 @@ Propuesta visual: [lienzo interactivo](https://claude.ai/artifact/RZubsxcUg9UTDJ
     - La distancia se calcula en nuestro servidor: el lugar no se envía a SENAMHI. La clave no llega al navegador ni al repositorio.
     - La especificación OpenAPI de SENAMHI no se versiona. No declara la clave ni los errores 401, 403, 422, 429 y 500, que sí figuran en su guía.
     - Se descartó el aviso de lluvia a corto plazo de la misma API: el más reciente era de agosto y varios se publicaron horas o semanas después.
+19. **Búsqueda por región, provincia y distrito,** con tres listas que dependen una de otra.
+    - Se envía solo el ubigeo, en el cuerpo de la petición y no en la dirección, para que el lugar elegido no quede en los registros. El servidor usa el límite guardado, sin los topes de las zonas dibujadas: 463 de los 1850 distritos superan los 500 km².
+    - Se muestra el nivel más alto dentro del distrito, y así se dice. El clima se calcula para un punto interior.
+    - El límite se simplifica a unos 100 m, tanto para consultar como para dibujar.
+    - La lista es la del archivo de SENAMHI: puede faltar algún distrito de creación reciente, y algunos nombres no llevan tilde.
 
 ### Qué aparece arriba
 

@@ -3,7 +3,7 @@ import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Coordenada, Punto } from '../core/consulta.models';
+import { Coordenada, LimiteDistrito, Punto } from '../core/consulta.models';
 import { Ubicacion } from '../core/ubicacion';
 import { ConsultaPage } from './consulta-page';
 import { Mapa } from './mapa';
@@ -12,6 +12,7 @@ import { Mapa } from './mapa';
 class MapaFalso {
   readonly punto = input<Punto | null>(null);
   readonly vertices = input<readonly Coordenada[]>([]);
+  readonly limite = input<LimiteDistrito | null>(null);
   readonly dibujando = input(false);
   readonly eligiendo = input(false);
   readonly compacto = input(false);
@@ -231,6 +232,32 @@ describe('ConsultaPage', () => {
     await f.whenStable();
     expect(mapa.grande()).toBe(false);
     expect(texto()).toContain('Referencial');
+  });
+
+  it('consulta un distrito elegido de la lista enviando solo su código', async () => {
+    await pulsar('Elegir distrito');
+    http.expectOne('/api/v1/distritos').flush([{ ubigeo: '200210', nombre: 'Suyo', provincia: 'Ayabaca', departamento: 'Piura' }]);
+    await f.whenStable();
+    for (const [id, valor] of [['region', 'Piura'], ['provincia', 'Ayabaca'], ['distrito', '200210']]) {
+      const s = (f.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#' + id)!;
+      s.value = valor;
+      s.dispatchEvent(new Event('change'));
+      await f.whenStable();
+    }
+    await pulsar('Consultar distrito');
+    const coordinates = [[[[-80, -4.6], [-79.9, -4.6], [-79.9, -4.5], [-80, -4.6]]]];
+    http.expectOne('/api/v1/distritos/limite').flush({ ubigeo: '200210', geometria: { type: 'MultiPolygon', coordinates } });
+    await f.whenStable();
+    expect(texto()).toContain('Distrito elegido');
+    expect(texto()).toContain('Consultando…');
+    const r = avisos();
+    expect(r.request.body).toEqual({ tipo: 'aviso', ubigeo: '200210', precisionMetros: null });
+    r.flush({ ...RESPUESTA, lugar: { distrito: 'Suyo', provincia: 'Ayabaca', departamento: 'Piura', otros: false } });
+    await f.whenStable();
+    expect(mapa.limite()?.ubigeo).toBe('200210');
+    await tocar([-12, -77]); // Un toque suelto no lo borra.
+    http.expectNone(pedido('aviso'));
+    expect(texto()).toContain('Suyo');
   });
 
   it('ignora un GPS que llega tarde', async () => {

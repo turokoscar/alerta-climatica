@@ -96,6 +96,10 @@ export function metros(g: Geometria, lon: number, lat: number): number {
   const plano = ([x, y]: [number, number]) => [(x - lon) * METROS_POR_GRADO * escala, (y - lat) * METROS_POR_GRADO];
   if (g.type === 'Point') return Math.hypot(...plano(g.coordinates));
 
+  if (g.type === 'MultiPolygon') {
+    return Math.min(...g.coordinates.map((coordinates) => metros({ type: 'Polygon', coordinates }, lon, lat)));
+  }
+
   const anillo = g.coordinates[0].map(plano);
   let dentro = false;
   let menor = Infinity;

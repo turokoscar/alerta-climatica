@@ -15,7 +15,22 @@ export interface Punto extends Coordenada {
 /** GeoJSON, en longitud y latitud. */
 export type Geometria =
   | { type: 'Point'; coordinates: [number, number] }
-  | { type: 'Polygon'; coordinates: [number, number][][] };
+  | { type: 'Polygon'; coordinates: [number, number][][] }
+  | LimiteDistrito;
+
+/** Distrito completo. A la API se envía solo su código; el límite sirve para el mapa y las carreteras. */
+export interface LimiteDistrito {
+  type: 'MultiPolygon';
+  coordinates: [number, number][][][];
+  ubigeo: string;
+}
+
+export interface DistritoEnLista {
+  ubigeo: string;
+  nombre: string;
+  provincia: string;
+  departamento: string;
+}
 
 export type Cielo = 'despejado' | 'parcial' | 'nublado' | 'niebla' | 'llovizna' | 'lluvia' | 'nieve' | 'tormenta';
 

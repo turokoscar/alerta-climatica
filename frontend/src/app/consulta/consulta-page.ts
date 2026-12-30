@@ -3,9 +3,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ConsultaApi, geometriaPunto, geometriaZona, mensajeError } from '../core/consulta-api';
-import { ConsultaRespuesta, Coordenada, Geometria, Punto, Terreno } from '../core/consulta.models';
+import { ConsultaRespuesta, Coordenada, Geometria, LimiteDistrito, Punto, Terreno } from '../core/consulta.models';
 import { leerCoordenadas } from '../core/coordenadas';
 import { Ubicacion } from '../core/ubicacion';
+import { ElegirDistrito } from './elegir-distrito';
 import { Escena } from './escena';
 import { Icono, Peligro, TipoIcono, TipoPeligro } from './iconos';
 import { Mapa } from './mapa';
@@ -15,11 +16,11 @@ import { Resultado } from './resultado';
 const MAXIMO_VERTICES = 199;
 
 type Pantalla = 'inicio' | 'elegir' | 'resultado';
-type Modo = 'punto' | 'zona' | 'coordenadas';
+type Modo = 'punto' | 'zona' | 'distrito' | 'coordenadas';
 
 @Component({
   selector: 'app-consulta-page',
-  imports: [Escena, Icono, Mapa, NgTemplateOutlet, Peligro, Resultado],
+  imports: [ElegirDistrito, Escena, Icono, Mapa, NgTemplateOutlet, Peligro, Resultado],
   templateUrl: './consulta-page.html',
 })
 export class ConsultaPage {
@@ -32,6 +33,7 @@ export class ConsultaPage {
   private turno = 0;
 
   protected readonly opciones: readonly { modo: Modo; icono: TipoIcono; texto: string }[] = [
+    { modo: 'distrito', icono: 'lista', texto: 'Elegir distrito' },
     { modo: 'punto', icono: 'pin', texto: 'Tocar el mapa' },
     { modo: 'zona', icono: 'zona', texto: 'Dibujar una zona' },
     { modo: 'coordenadas', icono: 'coord', texto: 'Escribir coordenadas' },
@@ -61,6 +63,11 @@ export class ConsultaPage {
   /** En celular, el mapa del resultado abierto a pantalla completa. */
   protected readonly mapaGrande = signal(false);
 
+  /** Límite del distrito consultado, para el mapa. */
+  protected readonly limite = computed(() => {
+    const g = this.geometria();
+    return g?.type === 'MultiPolygon' ? g : null;
+  });
   protected readonly dibujando = computed(() => this.modo() === 'zona' && this.pantalla() === 'elegir');
   protected readonly instruccion = computed(() => {
     const faltan = 3 - this.vertices().length;
@@ -70,10 +77,11 @@ export class ConsultaPage {
   });
   protected readonly lugar = computed(() => {
     const zona = this.modo() === 'zona';
+    const distrito = this.modo() === 'distrito';
     const precision = this.punto()?.precisionMetros;
     // Sin punto todavía: se está esperando al GPS.
-    const gps = !zona && (!this.punto() || !!precision);
-    const origen = zona ? 'Zona dibujada' : gps ? 'Tu ubicación' : 'Lugar marcado';
+    const gps = !zona && !distrito && (!this.punto() || !!precision);
+    const origen = zona ? 'Zona dibujada' : distrito ? 'Distrito elegido' : gps ? 'Tu ubicación' : 'Lugar marcado';
     const margen = precision ? `margen de ${Math.round(precision)} m` : '';
 
     const l = this.respuesta()?.lugar;
@@ -127,8 +135,8 @@ export class ConsultaPage {
   protected tocarMapa(c: Coordenada): void {
     if (this.mapaGrande()) return; // Solo se mira; para elegir otro lugar está "Cambiar".
     if (this.dibujando()) this.agregarVertice(c);
-    // Con el resultado de una zona a la vista, un toque suelto no debe borrarla.
-    else if (this.modo() !== 'zona' || this.pantalla() === 'inicio') this.consultarPunto(c);
+    // Con el resultado de una zona o un distrito a la vista, un toque suelto no debe borrarlo.
+    else if (!(this.modo() === 'zona' || this.limite()) || this.pantalla() === 'inicio') this.consultarPunto(c);
   }
 
   /** Alternativa al mapa para quien usa teclado o lector de pantalla. */
@@ -167,6 +175,11 @@ export class ConsultaPage {
     if (vertices.length < 3) return;
     this.irA('resultado');
     this.enviar(geometriaZona(vertices));
+  }
+
+  protected consultarDistrito(limite: LimiteDistrito): void {
+    this.irA('resultado');
+    this.enviar(limite);
   }
 
   /** Reabre la zona para corregirla, por ejemplo si sus líneas se cruzan. */

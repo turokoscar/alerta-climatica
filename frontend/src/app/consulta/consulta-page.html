@@ -17,7 +17,7 @@
           <p class="mt-3 text-center">No guardamos tu ubicación.</p>
 
           <h2 class="mt-6 text-lg font-bold">O elige otro lugar del Perú</h2>
-          <div class="mt-3 grid grid-cols-3 gap-2.5">
+          <div class="mt-3 grid grid-cols-2 gap-2.5">
             @for (o of opciones; track o.modo) {
               <button
                 type="button"
@@ -53,6 +53,10 @@
             @case ('coordenadas') {
               <h1 tabindex="-1" class="mt-1 text-3xl leading-tight font-extrabold">Escribe las coordenadas</h1>
               <ng-container [ngTemplateOutlet]="coordenadas" />
+            }
+            @case ('distrito') {
+              <h1 tabindex="-1" class="mt-1 text-3xl leading-tight font-extrabold">Elige un distrito</h1>
+              <app-elegir-distrito (elegido)="consultarDistrito($event)" />
             }
             @case ('zona') {
               <h1 tabindex="-1" class="mt-1 text-3xl leading-tight font-extrabold">Dibuja una zona</h1>
@@ -96,8 +100,8 @@
           @if (cargando()) {
             <section class="mt-5 overflow-hidden rounded-3xl bg-[#d3e4ea]">
               <div class="px-5 pt-5">
-                <p class="text-3xl leading-tight font-extrabold">{{ punto() || modo() === 'zona' ? 'Consultando…' : 'Buscando tu ubicación…' }}</p>
-                <p class="mt-2 text-lg">{{ punto() || modo() === 'zona' ? 'Puede tardar unos segundos.' : 'Si tu celular pregunta, permite el acceso.' }}</p>
+                <p class="text-3xl leading-tight font-extrabold">{{ geometria() ? 'Consultando…' : 'Buscando tu ubicación…' }}</p>
+                <p class="mt-2 text-lg">{{ geometria() ? 'Puede tardar unos segundos.' : 'Si tu celular pregunta, permite el acceso.' }}</p>
               </div>
               <app-escena class="motion-safe:animate-pulse" tono="sin_aviso" />
             </section>
@@ -133,6 +137,7 @@
     [class]="mapaGrande() ? 'fixed! inset-0 z-50' : { inicio: 'max-md:hidden', elegir: 'min-h-[45dvh] flex-1', resultado: 'fijo max-md:pointer-events-none max-md:h-64' }[pantalla()]"
     [punto]="punto()"
     [vertices]="vertices()"
+    [limite]="limite()"
     [dibujando]="dibujando()"
     [eligiendo]="pantalla() === 'elegir'"
     [compacto]="pantalla() === 'resultado' && !mapaGrande()"

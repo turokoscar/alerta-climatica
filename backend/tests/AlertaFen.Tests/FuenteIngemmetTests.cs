@@ -24,6 +24,15 @@ public sealed class FuenteIngemmetTests
         $$"""{"features":[{{string.Join(',', codigos.Select(c => $$$"""{"attributes":{"GRIDCODE":{{{c}}}}}"""))}}]}""";
 
     [Fact]
+    public void Un_distrito_con_partes_separadas_se_envia_completo()
+    {
+        static Polygon Caja(double x) => new(new([new(x, 0), new(x + 1, 0), new(x + 1, 1), new(x, 1), new(x, 0)]));
+        var (json, tipo) = GeometriaArcGis.Convertir(new MultiPolygon([Caja(-80), Caja(-70)]), null);
+        Assert.Equal("esriGeometryPolygon", tipo);
+        Assert.Equal(2, System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("rings").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Devuelve_los_niveles_oficiales_del_mayor_al_menor()
     {
         var (f, s) = Crear(Elementos("2", "5", "0"));

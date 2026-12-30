@@ -176,11 +176,61 @@ public sealed class ConsultasApiTests(WebApplicationFactory<Program> fabrica) : 
         public Task<Lugar?> UbicarAsync(Geometry g, CancellationToken ct) => lugar is null
             ? throw new InvalidOperationException("sin distritos")
             : Task.FromResult<Lugar?>(lugar);
+        public Task<IReadOnlyList<DistritoEnLista>> ListarDistritosAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<DistritoEnLista>>([new("200210", "Suyo", "Ayabaca", "Piura")]);
+        public Task<DistritoConLimite?> DistritoAsync(string u, CancellationToken ct) =>
+            Task.FromResult(u == "200210" ? new DistritoConLimite("Suyo", "Ayabaca", "Piura", Suyo) : null);
     }
 
-    private sealed class FuenteFalsa(Capa capa, Func<ResultadoCapa> respuesta) : IFuenteCapa
+    private static readonly MultiPolygon Suyo = new([new Polygon(new([new(-80, -4.6), new(-79.9, -4.6), new(-79.9, -4.5), new(-80, -4.6)]))]);
+
+    [Fact]
+    public async Task Consulta_un_distrito_por_su_ubigeo_sin_los_topes_de_una_zona_dibujada()
+    {
+        Geometry? recibida = null;
+        var fuente = new FuenteFalsa(CatalogoCapas.Lluvia24h, () => ResultadoCapa.NoDisponible(CatalogoCapas.Lluvia24h), g => recibida = g);
+        var c = Cliente(new(true, 24_000), fuente);
+
+        var r = await c.PostAsJsonAsync("/api/v1/consultas", new { ubigeo = "200210" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var json = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Suyo", json.GetProperty("lugar").GetProperty("distrito").GetString());
+        Assert.False(json.GetProperty("lugar").GetProperty("otros").GetBoolean());
+        Assert.IsType<MultiPolygon>(recibida);
+    }
+
+    [Fact]
+    public async Task Entrega_la_lista_y_el_limite_de_los_distritos()
+    {
+        var c = Cliente(new(true, 0));
+        var lista = await c.GetAsync("/api/v1/distritos");
+        Assert.True(lista.Headers.CacheControl!.Public);
+        Assert.Equal("200210", (await lista.Content.ReadFromJsonAsync<JsonElement>())[0].GetProperty("ubigeo").GetString());
+
+        var limite = await c.PostAsJsonAsync("/api/v1/distritos/limite", new { ubigeo = "200210" });
+        var json = await limite.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("MultiPolygon", json.GetProperty("geometria").GetProperty("type").GetString());
+    }
+
+    [Theory]
+    [InlineData("/api/v1/distritos/limite", "{\"ubigeo\":\"999999\"}", "distrito_desconocido")]
+    [InlineData("/api/v1/distritos/limite", "{}", "distrito_desconocido")]
+    [InlineData("/api/v1/consultas", "{\"ubigeo\":\"\"}", "distrito_desconocido")]
+    [InlineData("/api/v1/consultas", "{\"ubigeo\":\"200210\",\"geometria\":{\"type\":\"Point\",\"coordinates\":[-77,-12]}}", "lugar_ambiguo")]
+    public async Task Rechaza_un_distrito_que_no_existe(string ruta, string cuerpo, string codigo)
+    {
+        var r = await Cliente(new(true, 0)).PostAsync(ruta, new StringContent(cuerpo, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+        Assert.Equal(codigo, (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
+    }
+
+    private sealed class FuenteFalsa(Capa capa, Func<ResultadoCapa> respuesta, Action<Geometry>? alConsultar = null) : IFuenteCapa
     {
         public string CapaId => capa.Id;
-        public Task<ResultadoCapa> ConsultarAsync(Geometry g, double? p, CancellationToken ct) => Task.FromResult(respuesta());
+        public Task<ResultadoCapa> ConsultarAsync(Geometry g, double? p, CancellationToken ct)
+        {
+            alConsultar?.Invoke(g);
+            return Task.FromResult(respuesta());
+        }
     }
 }

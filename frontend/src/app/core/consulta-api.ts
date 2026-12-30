@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { Clima, ConsultaRespuesta, Coordenada, Geometria, ResultadoCapa, Rios } from './consulta.models';
+import { Observable, map } from 'rxjs';
+import { Clima, ConsultaRespuesta, Coordenada, DistritoEnLista, Geometria, LimiteDistrito, ResultadoCapa, Rios } from './consulta.models';
 
 @Injectable({ providedIn: 'root' })
 export class ConsultaApi {
@@ -9,16 +9,30 @@ export class ConsultaApi {
 
   /** Las coordenadas van en el cuerpo, nunca en la URL. */
   consultar(tipo: ResultadoCapa['tipo'], geometria: Geometria, precisionMetros: number | null): Observable<ConsultaRespuesta> {
-    return this.http.post<ConsultaRespuesta>('/api/v1/consultas', { tipo, geometria, precisionMetros });
+    return this.http.post<ConsultaRespuesta>('/api/v1/consultas', { tipo, ...lugar(geometria), precisionMetros });
   }
 
   rios(geometria: Geometria, precisionMetros: number | null): Observable<Rios> {
-    return this.http.post<Rios>('/api/v1/rios', { geometria, precisionMetros });
+    return this.http.post<Rios>('/api/v1/rios', { ...lugar(geometria), precisionMetros });
+  }
+
+  distritos(): Observable<DistritoEnLista[]> {
+    return this.http.get<DistritoEnLista[]>('/api/v1/distritos');
+  }
+
+  limite(ubigeo: string): Observable<LimiteDistrito> {
+    return this.http
+      .post<{ geometria: Omit<LimiteDistrito, 'ubigeo'> }>('/api/v1/distritos/limite', { ubigeo })
+      .pipe(map((r) => ({ ...r.geometria, ubigeo })));
   }
 
   clima(geometria: Geometria): Observable<Clima> {
-    return this.http.post<Clima>('/api/v1/clima', { geometria });
+    return this.http.post<Clima>('/api/v1/clima', lugar(geometria));
   }
+}
+
+function lugar(g: Geometria): { ubigeo: string } | { geometria: Geometria } {
+  return g.type === 'MultiPolygon' ? { ubigeo: g.ubigeo } : { geometria: g };
 }
 
 export function geometriaPunto(c: Coordenada): Geometria {

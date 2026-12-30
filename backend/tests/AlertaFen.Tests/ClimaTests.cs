@@ -111,6 +111,8 @@ public sealed class ClimaTests(WebApplicationFactory<Program> fabrica) : IClassF
         public Task<EvaluacionTerritorio?> EvaluarAsync(Geometry g, CancellationToken ct) =>
             Task.FromResult<EvaluacionTerritorio?>(new(dentro, 1));
         public Task<Lugar?> UbicarAsync(Geometry g, CancellationToken ct) => Task.FromResult<Lugar?>(null);
+        public Task<IReadOnlyList<DistritoEnLista>> ListarDistritosAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<DistritoConLimite?> DistritoAsync(string u, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class Servidor : HttpMessageHandler

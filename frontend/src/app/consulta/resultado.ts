@@ -69,7 +69,8 @@ export class Resultado {
       return `Según SENAMHI${this.fechaAviso()}. Igual mantente atento: puede haber peligro.`;
     if (!principal?.nivel) return 'Vuelve a intentar en unos minutos. No significa que no haya peligro.';
     const { capa, nivel } = principal;
-    const zona = capa.niveles.length > 1 ? ' Es el nivel más alto dentro de la zona.' : '';
+    const distrito = this.geometria()?.type === 'MultiPolygon';
+    const zona = distrito || capa.niveles.length > 1 ? ` Es el nivel más alto dentro ${distrito ? 'del distrito' : 'de la zona'}.` : '';
     return `Aviso ${COLOR_NIVEL[nivel]} de SENAMHI${this.fechaAviso(capa)}.${zona}`;
   });
 

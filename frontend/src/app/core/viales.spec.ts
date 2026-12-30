@@ -56,6 +56,8 @@ describe('Viales', () => {
   it('mide hasta el borde de una zona y da cero dentro', () => {
     const zona: Geometria = { type: 'Polygon', coordinates: [[[-80.1, -4.6], [-79.9, -4.6], [-79.9, -4.4], [-80.1, -4.4], [-80.1, -4.6]]] };
     expect(metros(zona, -80, -4.5)).toBe(0);
+    const partes = { type: 'MultiPolygon' as const, ubigeo: '1', coordinates: [[[[-70, -4], [-69, -4], [-69, -3], [-70, -4]]], zona.coordinates] } as Geometria;
+    expect(metros(partes, -80, -4.5)).toBe(0);
     expect(metros(zona, -80, -4.7)).toBeCloseTo(11132, 0);
     expect(metros(zona, -79.8, -4.5)).toBeCloseTo(11132 * Math.cos((4.5 * Math.PI) / 180), 0);
   });

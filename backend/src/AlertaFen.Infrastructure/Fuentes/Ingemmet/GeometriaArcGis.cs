@@ -15,7 +15,7 @@ public static class GeometriaArcGis
         // Con GPS impreciso se consulta todo el círculo de error, para no ocultar un nivel vecino.
         Point p when radioMetros > 0 => (Poligono(Circulo(p, radioMetros.Value)), "esriGeometryPolygon"),
         Point p => (Serializar(new { x = p.X, y = p.Y, spatialReference = Wgs84 }), "esriGeometryPoint"),
-        Polygon p => (Poligono(p), "esriGeometryPolygon"),
+        Polygon or MultiPolygon => (Poligono(geometria), "esriGeometryPolygon"),
         _ => throw new NotSupportedException($"Geometría no admitida: {geometria.GeometryType}")
     };
 
@@ -30,12 +30,14 @@ public static class GeometriaArcGis
 
     private static string Serializar(object o) => JsonSerializer.Serialize(o);
 
-    private static string Poligono(Polygon poligono)
+    private static string Poligono(Geometry geometria)
     {
         // Normalize deja el anillo exterior en sentido horario y los huecos al revés, como exige ArcGIS.
-        var p = (Polygon)poligono.Copy();
-        p.Normalize();
-        var anillos = new[] { p.Shell }.Concat(p.Holes)
+        // ArcGIS recibe las partes separadas como más anillos del mismo polígono.
+        var copia = geometria.Copy();
+        copia.Normalize();
+        var anillos = Enumerable.Range(0, copia.NumGeometries).Select(i => (Polygon)copia.GetGeometryN(i))
+            .SelectMany(p => new[] { p.Shell }.Concat(p.Holes))
             .Select(a => a.Coordinates.Select(c => new[] { c.X, c.Y }));
         return Serializar(new { rings = anillos, spatialReference = Wgs84 });
     }

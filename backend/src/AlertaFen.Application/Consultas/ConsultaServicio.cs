@@ -25,7 +25,7 @@ public sealed class ConsultaServicio(
     {
         var geometria = await validador.ValidarAsync(peticion, ct);
 
-        var lugar = await UbicarAsync(geometria, ct);
+        var lugar = await UbicarAsync(peticion.Ubigeo, geometria, ct);
 
         var porCapa = fuentes.ToDictionary(f => f.CapaId);
         var resultados = await Task.WhenAll(CatalogoCapas.Todas.Where(c => peticion.Tipo is null || c.Tipo == peticion.Tipo).Select(
@@ -35,11 +35,12 @@ public sealed class ConsultaServicio(
     }
 
     // Sin el nombre del lugar, los avisos siguen siendo útiles.
-    private async Task<Lugar?> UbicarAsync(Geometry geometria, CancellationToken ct)
+    private async Task<Lugar?> UbicarAsync(string? ubigeo, Geometry geometria, CancellationToken ct)
     {
         try
         {
-            return await territorio.UbicarAsync(geometria, ct);
+            if (ubigeo is null) return await territorio.UbicarAsync(geometria, ct);
+            return await territorio.DistritoAsync(ubigeo, ct) is { } d ? new(d.Nombre, d.Provincia, d.Departamento, Otros: false) : null;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

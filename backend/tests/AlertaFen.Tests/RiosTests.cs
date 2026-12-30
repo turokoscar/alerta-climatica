@@ -171,6 +171,8 @@ public sealed class RiosTests
     {
         public Task<EvaluacionTerritorio?> EvaluarAsync(Geometry g, CancellationToken ct) => Task.FromResult<EvaluacionTerritorio?>(new(true, 0));
         public Task<Lugar?> UbicarAsync(Geometry g, CancellationToken ct) => Task.FromResult<Lugar?>(null);
+        public Task<IReadOnlyList<DistritoEnLista>> ListarDistritosAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<DistritoConLimite?> DistritoAsync(string u, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class Reloj : TimeProvider

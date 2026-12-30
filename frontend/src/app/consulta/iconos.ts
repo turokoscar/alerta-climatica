@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 
 export type TipoPeligro = 'lluvia' | 'huaico' | 'derrumbe' | 'rocas' | 'rio' | 'orilla' | 'via';
-export type TipoIcono = 'gps' | 'pin' | 'zona' | 'coord' | 'volver' | 'tel' | 'ruta' | 'capas' | 'sube' | 'baja' | 'subir' | 'nocruzar' | 'recargar' | 'info';
+export type TipoIcono = 'gps' | 'pin' | 'lista' | 'zona' | 'coord' | 'volver' | 'tel' | 'ruta' | 'capas' | 'sube' | 'baja' | 'subir' | 'nocruzar' | 'recargar' | 'info';
 
 /** Dibujo de un peligro en dos tonos: el color del texto y `--apoyo`. Siempre acompaña a una palabra. */
 @Component({
@@ -68,6 +68,9 @@ export class Peligro {
       @case ('pin') {
         <svg:path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/>
         <svg:circle cx="12" cy="9.5" r="2.5"/>
+      }
+      @case ('lista') {
+        <svg:path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>
       }
       @case ('zona') {
         <svg:path d="M5 7l12-3 3 12-11 4Z"/>

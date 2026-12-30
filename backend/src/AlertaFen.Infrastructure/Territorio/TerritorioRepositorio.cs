@@ -26,4 +26,16 @@ public sealed class TerritorioRepositorio(AlertaFenDbContext db) : ITerritorioRe
             ORDER BY area DESC, id
             LIMIT 1
             """).SingleOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<DistritoEnLista>> ListarDistritosAsync(CancellationToken ct) =>
+        await db.Distritos.OrderBy(d => d.Id)
+            .Select(d => new DistritoEnLista(d.Id, d.Nombre, d.Provincia, d.Departamento)).ToListAsync(ct);
+
+    // 0,001° son unos 100 m: reduce los límites de hasta 11 000 vértices sin cambiar el resultado de mapas regionales.
+    public async Task<DistritoConLimite?> DistritoAsync(string ubigeo, CancellationToken ct) =>
+        await db.Database.SqlQuery<DistritoConLimite>($"""
+            SELECT nombre AS "Nombre", provincia AS "Provincia", departamento AS "Departamento",
+                   ST_Multi(ST_SimplifyPreserveTopology(geometria, 0.001)) AS "Geometria"
+            FROM distrito WHERE id = {ubigeo}
+            """).SingleOrDefaultAsync(ct);
 }
